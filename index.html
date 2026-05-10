@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Mexique — Itinéraires 🇲🇽</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;overflow:hidden;}
+#map{width:100vw;height:100vh;}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(10,6,2,0.92);backdrop-filter:blur(12px);padding:.5rem .9rem;display:flex;align-items:center;gap:.6rem;border-bottom:1px solid rgba(255,255,255,.07);flex-wrap:wrap;}
+#topbar h1{font-family:'Playfair Display',serif;font-size:.92rem;color:#f5ede0;white-space:nowrap;}
+#topbar h1 em{color:#c4623a;font-style:italic;}
+.rt{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;border:1.5px solid;background:transparent;cursor:pointer;font-size:.7rem;font-family:'DM Sans',sans-serif;font-weight:500;transition:all .18s;}
+.rt .d{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.rt.y{border-color:#2a5c8a;color:#6faed4;}.rt.o{border-color:#c4623a;color:#e0956a;}
+.rt.m{border-color:#6b3fa0;color:#b08bd4;}.rt.f{border-color:#e91e8c;color:#f48ec8;}
+.rt.active.y{background:#2a5c8a;color:#fff;}.rt.active.o{background:#c4623a;color:#fff;}
+.rt.active.m{background:#6b3fa0;color:#fff;}.rt.active.f{background:#e91e8c;color:#fff;}
+.rt:not(.active){opacity:.35;}
+#lb{margin-left:auto;padding:3px 10px;border-radius:20px;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#f5ede0;cursor:pointer;font-size:.7rem;font-family:'DM Sans',sans-serif;font-weight:500;transition:all .18s;white-space:nowrap;}
+#lb:hover{background:rgba(255,255,255,.1);}
+.hint{font-size:.62rem;color:rgba(255,255,255,.22);font-style:italic;white-space:nowrap;}
+#panel{position:fixed;top:0;right:-450px;width:430px;height:100vh;z-index:1000;background:#fffcf7;box-shadow:-6px 0 40px rgba(0,0,0,.35);transition:right .35s cubic-bezier(.4,0,.2,1);overflow-y:auto;display:flex;flex-direction:column;}
+#panel.open{right:0;}
+.ph{padding:3.4rem 1.4rem .85rem;position:relative;border-bottom:1px solid rgba(0,0,0,.07);}
+.pc{position:absolute;top:.8rem;right:.8rem;width:27px;height:27px;border:none;background:rgba(0,0,0,.07);border-radius:50%;cursor:pointer;font-size:12px;color:#555;display:flex;align-items:center;justify-content:center;}
+.pc:hover{background:rgba(0,0,0,.13);}
+.pem{font-size:20px;margin-bottom:2px;}
+.pnm{font-family:'Playfair Display',serif;font-size:1.5rem;line-height:1.2;color:#1a1208;}
+.ptg{font-size:.76rem;color:#7a6a56;margin-top:2px;font-weight:300;}
+.pdy{display:inline-block;font-size:.63rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:20px;margin-top:5px;color:#fff;}
+.fd{display:inline-block;background:#e91e8c;color:#fff;font-size:.6rem;font-weight:600;padding:1px 7px;border-radius:10px;margin-bottom:4px;}
+.dr{display:inline-block;background:rgba(0,0,0,.06);border-radius:20px;padding:2px 8px;font-size:.65rem;color:#555;margin-top:3px;}
+.pb{padding:.85rem 1.4rem 2rem;}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:.85rem;border-radius:9px;overflow:hidden;}
+.pgrid img{width:100%;height:115px;object-fit:cover;display:block;background:#ede8e0;transition:opacity .3s;}  
+.pgrid img.s{grid-column:1/-1;height:145px;}
+.pdsc{font-size:.82rem;line-height:1.68;color:#4a4040;margin-bottom:.85rem;padding-bottom:.85rem;border-bottom:1px solid rgba(0,0,0,.07);}
+.sh{font-size:.62rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#9a8878;margin-bottom:4px;margin-top:9px;}
+.al{list-style:none;}.al li{font-size:.79rem;padding:3px 0 3px 11px;position:relative;line-height:1.42;color:#2d2020;border-bottom:1px dashed rgba(0,0,0,.05);}
+.al li:last-child{border-bottom:none;}.al li::before{content:"→";position:absolute;left:0;color:#c4623a;font-weight:700;}
+.fl{list-style:none;}.fl li{font-size:.79rem;padding:4px 0 4px 11px;position:relative;line-height:1.42;color:#2d2020;border-bottom:1px dashed rgba(0,0,0,.05);}
+.fl li:last-child{border-bottom:none;}.fl li::before{content:"🍽";position:absolute;left:0;font-size:.65rem;top:.38rem;}
+.fl li strong{font-weight:500;}
+.bg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px;}
+.bc{background:rgba(0,0,0,.03);border-radius:7px;padding:5px 7px;}
+.bl{font-size:.6rem;color:#9a8878;font-weight:500;text-transform:uppercase;letter-spacing:.05em;}
+.bv{font-size:.79rem;font-weight:500;color:#1a1208;margin-top:1px;}
+.btot{grid-column:1/-1;background:#1a1208;border-radius:7px;padding:5px 7px;display:flex;justify-content:space-between;align-items:center;}
+.btot .bl{color:#c8bfb2;}.btot .bv{color:#f5c97a;font-size:.88rem;}
+.sb{border-radius:8px;padding:6px 8px;font-size:.77rem;line-height:1.5;margin-top:4px;}
+.sg{background:rgba(58,125,90,.1);color:#256b42;}.so{background:rgba(42,92,138,.1);color:#1a4a72;}.sw{background:rgba(196,98,58,.1);color:#8b3a1c;}
+.tl{list-style:none;}.tl li{font-size:.77rem;padding:2px 0 2px 13px;position:relative;color:#3a3030;line-height:1.4;}
+.tl li::before{content:"•";position:absolute;left:4px;color:#c4623a;}
+.el{list-style:none;}.el li{font-size:.8rem;padding:4px 0 4px 13px;position:relative;line-height:1.45;color:#1a1208;border-bottom:1px dashed rgba(0,0,0,.05);}
+.el li:last-child{border-bottom:none;}.el li::before{content:"★";position:absolute;left:0;color:#d97706;font-size:.7rem;top:.4rem;}
+.extras-box{background:linear-gradient(135deg,rgba(217,119,6,.06),rgba(217,119,6,.03));border:1px solid rgba(217,119,6,.2);border-radius:10px;padding:8px 10px;margin-top:4px;}
+.wpm{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer;}
+.poi-pin{display:flex;align-items:center;justify-content:center;border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.4);border:2.5px solid;background:#fff;cursor:pointer;transition:transform .15s;}
+.poi-pin:hover{transform:scale(1.18);}
+.leaflet-tile-pane{filter:saturate(.48) brightness(.84);}
+@media(max-width:600px){#panel{width:100vw;right:-100vw;}.hint{display:none;}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="topbar">
+  <h1>🇲🇽 <span data-k="ttl">Mexique — <em>Itinéraires</em></span></h1>
+  <div style="display:flex;gap:3px;flex-wrap:wrap;">
+    <button class="rt y active" onclick="tgRoute('yucatan',this)"><span class="d" style="background:#2a5c8a"></span><span data-k="ry">Yucatán 🚗</span></button>
+    <button class="rt o active" onclick="tgRoute('oaxaca',this)"><span class="d" style="background:#c4623a"></span><span data-k="ro">Oaxaca ✈️</span></button>
+    <button class="rt m active" onclick="tgRoute('mixta',this)"><span class="d" style="background:#6b3fa0"></span><span data-k="rm">Mixte</span></button>
+    <button class="rt f active" onclick="tgRoute('fanny',this)"><span class="d" style="background:#e91e8c"></span><span data-k="rf">Fanny & Copain 💕</span></button>
+    <button id="btn-opt" style="display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;border:1.5px solid #d97706;background:#d97706;color:#fff;cursor:pointer;font-size:.7rem;font-weight:500;" onclick="tgRoute('optimized',this)"><span style="width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.7);flex-shrink:0;"></span>⚡ Óptima</button>
+  </div>
+  <button id="lb" onclick="tgLang()">🌐 <span id="lbl">ES</span></button>
+  <span class="hint" data-k="ht">✦ Clique sur un point</span>
+</div>
+<div id="panel">
+  <div class="ph" id="ph">
+    <button class="pc" onclick="closeP()">✕</button>
+    <div class="pem" id="p-em"></div>
+    <div class="pnm" id="p-nm"></div>
+    <div class="ptg" id="p-tg"></div>
+    <span class="pdy" id="p-dy"></span>
+  </div>
+  <div class="pb" id="p-bd"></div>
+</div>
+<script>
+let LNG='fr';
+const TR={
+  fr:{ttl:'Mexique — <em>Itinéraires</em>',ry:'Yucatán 🚗',ro:'Oaxaca ✈️',rm:'Mixte',rf:'Fanny & Copain 💕',ht:'✦ Clique sur un point',
+    sa:'🏃‍♀️ Pour les actifs',sr:'😎 Pour les détendus',sf:'🍽️ Où manger — locaux',sb:'💶 Budget · par personne',
+    ss:'🗓️ Saison Juin',st:'💡 Conseils',bh:'Hébergement',br:'Repas/jour',ba:'Activité phare',bt:'Total estimé',
+    dr:'⏱ Durée recommandée',car:'🚗 En voiture'},
+  es:{ttl:'México — <em>Itinerarios</em>',ry:'Yucatán 🚗',ro:'Oaxaca ✈️',rm:'Mixto',rf:'Fanny & Novio 💕',ht:'✦ Haz clic en un punto',
+    sa:'🏃‍♀️ Para los activos',sr:'😎 Para los relajados',sf:'🍽️ Dónde comer — recomendados por locales',sb:'💶 Presupuesto · por persona',
+    ss:'🗓️ Temporada Junio',st:'💡 Consejos',bh:'Alojamiento',br:'Comida/día',ba:'Actividad estrella',bt:'Total estimado',
+    dr:'⏱ Duración recomendada',car:'🚗 En coche'}
+};
+const t=k=>TR[LNG][k]||k;
+function tgLang(){
+  LNG=LNG==='fr'?'es':'fr';
+  document.getElementById('lbl').textContent=LNG==='fr'?'ES':'FR';
+  document.querySelectorAll('[data-k]').forEach(el=>{const k=el.getAttribute('data-k');if(TR[LNG][k])el.innerHTML=TR[LNG][k];});
+  if(curId)openP(curId);
+}
+
+// ============ POI DATA ============
+const P=[
+ {id:'cancun',nm:'Cancún',c:[21.16,-86.85],rts:['yucatan','oaxaca','mixta','fanny'],em:'✈️',
+  fday:{fr:'Jour 1 · 1 Juin',es:'Día 1 · 1 Junio'},drec:{fr:'1 nuit (transit)',es:'1 noche (tránsito)'},
+  tag:{fr:"Point d’arrivée · Ne pas rester en zone hôtelière",es:"Punto de llegada · No quedarse en zona hotelera"},
+  dsc:{fr:"L’aéroport international de Cancún est la porte d’entrée du Yucatán. La zone hôtelière est artificielle et chère — l’objectif est de récupérer la voiture de location et de partir dès le lendemain matin.",
+       es:"El aeropuerto internacional de Cancún es la puerta de entrada a Yucatán. La zona hotelera es artificial y cara — el objetivo es recoger el coche de alquiler y salir a la mañana siguiente."},
+  act:{fr:['<b>Location voiture</b> — Terminal 2 Hertz ou T3 Budget. Inspecter le véhicule avant de partir et photographier tous les rayures','<b>Pesos cash</b> — DAB HSBC ou Banamex dans l’aéroport (jamais les bureaux de change, taux 15% moins bon)','<b>SIM Telcel</b> — boutique Terminal 3, €8 pour 15j illimité, indispensable pour Google Maps hors réseau Wifi','<b>Supermarché Chedraui</b> (20 min) — acheter eau, fruits, snacks et une glacière pour les longues routes'],
+       es:['<b>Coche de alquiler</b> — Terminal 2 Hertz o T3 Budget. Fotografiar el coche antes de salir y revisar todos los rasguños','<b>Pesos cash</b> — cajero HSBC o Banamex en el aeropuerto (nunca casas de cambio, tasa 15% peor)','<b>SIM Telcel</b> — tienda Terminal 3, €8 por 15d ilimitado, imprescindible para Maps sin Wifi','<b>Supermercado Chedraui</b> (20 min) — agua, frutas, snacks y una hielera para las carreteras largas']},
+  rel:{fr:['Hôtel près de l’aéroport pour partir tôt — éviter la zone hotelière','Préparer le GPS et l’itinéraire pour le lendemain','Se coucher tôt — long road trip le lendemain'],
+       es:['Hotel cerca del aeropuerto para salir temprano — evitar zona hotelera','Preparar el GPS y el itinerario para el día siguiente','Acostarse temprano — largo road trip al día siguiente']},
+  food:{fr:['<strong>Tacos El Poblano</strong> (centro de Cancún) — tacos cochinita €1.50, locaux depuis 1992','<strong>La Habichuela</strong> (Parque Las Palapas) — cuisine yucatèque authentique, €12–18 par plat','<strong>Mercado 28</strong> — tortas, antojitos et cochinita pibil dès 7h matin'],
+        es:['<strong>Tacos El Poblano</strong> (centro Cancún) — tacos cochinita €1.50, local desde 1992','<strong>La Habichuela</strong> (Parque Las Palapas) — cocina yucateca auténtica, €12–18 por plato','<strong>Mercado 28</strong> — tortas, antojitos y cochinita pibil desde las 7h']},
+  bud:{h:'€55–85',r:'€15–25',a:{fr:'Location voiture €35–50/jour',es:'Alquiler coche €35–50/día'},tot:{fr:'~€90 / 1 nuit · pers.',es:'~€90 / 1 noche · pers.'}},
+  sea:{s:2,fr:'Sargazo sur les plages de la zone hôtelière. Aucun intérêt en juin.',es:'Sargazo en playas de zona hotelera. Sin interés en junio.',c:'sw'},
+  tip:{fr:['Conserver tous les reçus de location voiture','Ne pas changer d’argent à l’aéroport — utiliser le DAB','Partir vers 8h le lendemain pour Valladolid (2h) ou Bacalar (3h30)'],
+       es:['Guardar todos los recibos del coche de alquiler','No cambiar dinero en el aeropuerto — usar el cajero','Salir hacia las 8h al día siguiente hacia Valladolid (2h) o Bacalar (3.5h)']},
+  ph:['Cancún','Cancún#Tourism'],col:'#888888'},
+
+ {id:'valladolid',nm:'Valladolid',c:[20.69,-88.20],rts:['yucatan','fanny'],em:'🏛️',
+  fday:{fr:'Jours 2–4 · 2-4 Juin',es:'Días 2–4 · 2-4 Junio'},drec:{fr:'2 nuits recommandées',es:'2 noches recomendadas'},
+  tag:{fr:'Colonial authentique · Cénotes · Base Chichén Itzá',es:'Colonial auténtico · Cenotes · Base Chichén Itzá'},
+  dsc:{fr:'Petite ville coloniale yucatèque et authentique — sans le tourisme de masse de Mérida. La Calzada de los Frailes est l’une des rues les plus belles du Mexique au coucher du soleil. Base idéale pour deux cénotes extraordinaires et une excursion à Chichén Itzá (45 min).',
+       es:'Pequeña ciudad colonial yucateca y auténtica — sin el turismo masivo de Mérida. La Calzada de los Frailes es una de las calles más hermosas de México al atardecer. Base ideal para dos cenotes extraordinarios y una excursión a Chichén Itzá (45 min).'},
+  act:{fr:[
+    '<b>Cénote Suytun</b> — arriver à 8h pile: un rayon de soleil perce le toit et tombe verticalement sur la plateforme centrale. À 8h45 les groupes arrivent. Ticket online suytun.com, €7',
+    '<b>Cénote Oxman</b> — le plus spectaculaire visuellement: 15m de profondeur, lianes pour se balancer, plateforme de saut 5m et corde de descente. Meilleure lumière 11h–14h. Apporter palmes, €5',
+    '<b>Cénote Secreto Maya</b> — cénote semi-privé avec temazcal maya de 2h (chants, plantes médicinales, rituel purification). Réserver 48h avant sur secretomaya.com, €55–70',
+    '<b>Sunrise vélo Calzada de los Frailes</b> — partir à 6h30, rue vide, lumière dorée sur les façades coloniales: la meilleure photo du Yucatán'
+  ],
+       es:[
+    '<b>Cenote Suytun</b> — llegar a las 8h exactas: un rayo de sol atraviesa el techo y cae vertical sobre la plataforma central. A las 8:45h llegan los grupos. Entrada online suytun.com, €7',
+    '<b>Cenote Oxman</b> — el más espectacular visualmente: 15m de profundidad, lianas para columpiarse, plataforma de salto 5m y cuerda de descenso. Mejor luz 11h–14h. Llevar aletas, €5',
+    '<b>Cenote Secreto Maya</b> — cenote semiprivado con temazcal maya de 2h (cantos, plantas medicinales, ritual de purificación). Reservar 48h antes en secretomaya.com, €55–70',
+    '<b>Amanecer bici Calzada de los Frailes</b> — salir a las 6:30h, calle vacía, luz dorada sobre las fachadas coloniales: la mejor foto de Yucatán'
+  ]},
+  rel:{fr:['<strong>Calzada de los Frailes</strong> — la plus belle rue coloniale entre 18h et 19h, café de olla sur les bancs avec les locaux','<strong>Plaza principal</strong> — les célèbres "sillones de los enamorados", orchestre de marimba le jeudi soir','Flâner dans le Barrio de San Juan — moins touristique, maisons colorées et chats dans les ruelles','Marchands de marquesitas (gaufres roulées) sur la place le soir — saveur classique : queso y cajeta'],
+       es:['<strong>Calzada de los Frailes</strong> — la calle colonial más bonita entre 18h y 19h, café de olla en los bancos con locales','<strong>Plaza principal</strong> — los célebres "sillones de los enamorados", orquesta de marimba los jueves por la noche','Pasear por el Barrio de San Juan — menos turístico, casas coloridas y gatos en los callejones','Vendedores de marquesitas en la plaza por la noche — sabor clásico: queso y cajeta']},
+  food:{fr:['<strong>Cocina de Doña Lol</strong> (Calzada de los Frailes nº 54) — cochinita pibil desde 7h, €3 le taco, files d’attente de locaux','<strong>El Mesón del Marqués</strong> (face au parc) — poc chuc et sopa de lima en terrasse coloniale, €8–15','<strong>Squash Restaurant</strong> (Calle 39) — cuisine yucatèque créative, fréquenté par les familles locales, pas de touristes','<strong>Bazar Municipal</strong> (angle 39 et 40) — panuchos, salbutes et helados artisanaux depuis 1970'],
+        es:['<strong>Cocina de Doña Lol</strong> (Calzada de los Frailes nº 54) — cochinita pibil desde 7h, €3 el taco, colas de locales','<strong>El Mesón del Marqués</strong> (frente al parque) — poc chuc y sopa de lima en terraza colonial, €8–15','<strong>Squash Restaurant</strong> (Calle 39) — cocina yucateca creativa, frecuentado por familias locales, sin turistas','<strong>Bazar Municipal</strong> (esquina 39 y 40) — panuchos, salbutes y helados artesanales desde 1970']},
+  extras:{fr:['🍽️ <b>El Mesón del Marqués</b> (face au parc) — institution de Valladolid depuis 1960. Terrasse coloniale à la chandelle, poc chuc de cochon noir maya, €12–22/plat','🌙 <b>Cénote privé au coucher du soleil</b> — session privée 17h–19h dans un cénote fermé, aucun touriste. Lumière mystique sur l’eau. Via eco-yucatan.com, €40–60/couple','🚴 <b>Tour à vélo haciendas</b> — 3h avec guide local, visiter 3 anciennes haciendas maïcières abandonnées. Chemin de terre, cenotes cachés. €15–25/pers.'],es:['🍽️ <b>El Mesón del Marqués</b> (frente al parque) — institución de Valladolid desde 1960. Terraza colonial a la luz de velas, poc chuc de cerdo negro maya, €12–22/plato','🌙 <b>Cenote privado al atardecer</b> — sesión privada 17h–19h en un cenote cerrado, sin turistas. Luz mística sobre el agua. Via eco-yucatan.com, €40–60/pareja','🚴 <b>Tour en bici haciendas</b> — 3h con guía local, visitar 3 antiguas haciendas maiceras abandonadas. Camino de tierra, cenotes escondidos. €15–25/pers.']},
+  bud:{h:'€45–80',r:'€15–25',a:{fr:'€5–70 selon activité',es:'€5–70 según actividad'},tot:{fr:'~€130–250 / 2 nuits · pers.',es:'~€130–250 / 2 noches · pers.'}},
+  sea:{s:4,fr:'Toute l’année. Pluies courtes en fin d’après-midi juin-août.',es:'Todo el año. Lluvias cortas al final de la tarde junio-agosto.',c:'so'},
+  tip:{fr:['Cénote Suytun : réserver en ligne pour le premier créneau à 8h','Parking couvert Calle 40 — €3/jour, sûr pour la voiture','Mercado municipal : le seul endroit où manger cochinita vraie avant 9h'],
+       es:['Cenote Suytun: reservar en línea para el primer turno a las 8h','Parking cubierto Calle 40 — €3/día, seguro para el coche','Mercado municipal: único lugar para comer cochinita real antes de las 9h']},
+  ph:['Valladolid,_Yucatán','Cenote_Suytun'],col:'#2a5c8a'},
+
+ {id:'chichenitza',nm:'Chichén Itzá',c:[20.6843,-88.5681],rts:['yucatan','fanny'],em:'🏺',
+  fday:{fr:'Jour 4 · Départ 8h30 depuis Valladolid',es:'Día 4 · Salida 8:30h desde Valladolid'},drec:{fr:'Excursion journée',es:'Excursión de un día'},
+  tag:{fr:'Kukulcán · 7e Merveille · Partir à l’ouverture',es:'Kukulkán · 7ª Maravilla · Llegar a la apertura'},
+  dsc:{fr:'L’un des sites archéologiques les plus impressionnants des Amériques. La pyramide de Kukulcán (El Castillo) domine un complexe de temples, terrains de jeu de balle et observatoires. Après la visite, deux cénotes proches permettent de se rafraîchir.',
+       es:'Uno de los sitios arqueológicos más impresionantes de América. La pirámide de Kukulkán (El Castillo) domina un complejo de templos, canchas de juego de pelota y observatorios. Después de la visita, dos cenotes cercanos permiten refrescarse.'},
+  act:{fr:['<strong>Pyramide de Kukulcán</strong> — compter 2h minimum, photographier depuis le coin NE pour la meilleure lumière du matin','<strong>Terrain de jeu de balle</strong> — le plus grand de Mésoamérique, acoustique extraordinaire (parler d’un bout à l’autre)','<strong>Cénote Ik Kil</strong> (3 min en voiture) — baignade dans un cénote ouvert spectaculaire entouré de jungle, €12','<strong>Cénote Yokdzonot</strong> (10 min) — moins connu, eau plus claire, locaux seulement, €5'],
+       es:['<strong>Pirámide de Kukulkán</strong> — contar 2h mínimo, fotografiar desde la esquina NE para la mejor luz de la mañana','<strong>Cancha de juego de pelota</strong> — la más grande de Mesoamérica, acústica extraordinaria (hablar de un extremo al otro)','<strong>Cenote Ik Kil</strong> (3 min en coche) — baño en cenote abierto espectacular rodeado de selva, €12','<strong>Cenote Yokdzonot</strong> (10 min) — menos conocido, agua más clara, solo locales, €5']},
+  rel:{fr:['El Caracol (l’Observatoire) — architecture maya qui suit les mouvements de Vénus, moins fréquenté','Temple des Guerriers depuis la Colonnade — vue d’ensemble impressionnante depuis l’ombre','Retour à Valladolid pour déjeuner — Chichén Itzá est cher et sans intérêt culinaire'],
+       es:['El Caracol (el Observatorio) — arquitectura maya que sigue los movimientos de Venus, menos frecuentado','Templo de los Guerreros desde la Columnata — vista de conjunto impresionante desde la sombra','Regreso a Valladolid para almorzar — Chichén Itzá es caro y sin interés culinario']},
+  food:{fr:['<strong>Las Mestizas</strong> (pueblo de Pisté, 1 km avant l’entrée) — cuisine régionale authentique, hanal pixán, €8–12. Les guides locaux y mangent','<strong>Éviter absolument</strong> les restaurants de l’entrée du site — prix de resort, qualité médiocre'],
+        es:['<strong>Las Mestizas</strong> (pueblo de Pisté, 1 km antes de la entrada) — cocina regional auténtica, hanal pixán, €8–12. Los guías locales comen aquí','<strong>Evitar absolutamente</strong> los restaurantes de la entrada del sitio — precios de resort, calidad mediocre']},
+  extras:{fr:['👥 <b>Guide certifié INAH privé</b> — 2h de visite à 2 avec un archéologue accrédité. Contexte astronomique, cosmologique et politique. La différence entre "voir" et "comprendre". €40–60, contacter à l’entrée officielle','🌌 <b>Son et Lumière</b> — projection sur la pyramide après le coucher du soleil. €12/pers. Moins connu, plus intime qu’en haute saison. Vérifier les horaires en ligne'],es:['👥 <b>Guía certificado INAH privado</b> — 2h de visita para 2 con arqueólogo acreditado. Contexto astronómico, cosmológico y político. La diferencia entre "ver" y "entender". €40–60, contactar en la entrada oficial','🌌 <b>Luz y Sonido</b> — proyección sobre la pirámide al atardecer. €12/pers. Menos conocido, más íntimo que en temporada alta. Verificar horarios en línea']},
+  bud:{h:{fr:'Excursion journée',es:'Excursión de un día'},r:'€8–15',a:{fr:'€15 entrée + €12–17 cénotes',es:'€15 entrada + €12–17 cenotes'},tot:{fr:'~€50–70 / excursion · pers.',es:'~€50–70 / excursión · pers.'}},
+  sea:{s:3,fr:'Juin : 40°C à 10h. Arriver à l’ouverture (8h) est impératif.',es:'Junio: 40°C a las 10h. Llegar a la apertura (8h) es imprescindible.',c:'sw'},
+  tip:{fr:['Parking gratuit à l’entrée — y aller en voiture depuis Valladolid (45 min)','Eau (2L/pers.), crème solaire FPS 50 et chapeau obligatoires','Acheter les billets en ligne 48h avant — éviter les files'],
+       es:['Parking gratuito en la entrada — ir en coche desde Valladolid (45 min)','Agua (2L/pers.), protector solar FPS 50 y sombrero obligatorios','Comprar entradas en línea 48h antes — evitar colas']},
+  ph:['Chichen_Itza','El_Castillo,_Chichen_Itza'],col:'#2a5c8a'},
+
+ {id:'riolagartos',nm:'Río Lágartos',c:[21.6014,-88.1667],rts:['yucatan','fanny'],em:'🦩',
+  fday:{fr:'Jours 5–6 · 5-6 Juin',es:'Días 5–6 · 5-6 Junio'},drec:{fr:'2 nuits recommandées',es:'2 noches recomendadas'},
+  tag:{fr:'Flamants roses · Mangroves · Las Coloradas nearby',es:'Flamingos rosas · Manglares · Las Coloradas cerca'},
+  dsc:{fr:'Village de pêcheurs authentique sur la réserve naturelle de la côte nord du Yucatán. Des centaines de flamants roses y vivent toute l’année. Las Coloradas — le lac rose naturel — est à 20 min. Presque aucun touriste étranger.',
+       es:'Pueblo de pescadores auténtico en la reserva natural de la costa norte de Yucatán. Cientos de flamingos rosas viven aquí todo el año. Las Coloradas — el lago rosa natural — está a 20 min. Casi ningún turista extranjero.'},
+  act:{fr:[
+    '<b>Tour avec Diego (fils d’Isidro)</b> — WhatsApp +52 986 105 1234. Départ 5h30 avant l’aube pour voir les flamants s’alimenter. En juin ils sont rose intense (alimentation de crevettes). Les voir dans les eaux peu profondes, parfois à 5m. 2h30, €30/pers',
+    '<b>Las Coloradas au bon moment</b> — y aller entre 16h30 et 17h30 quand le soleil est à 45°. Se placer face au lac avec le soleil dans le dos pour le reflet rose sur l’eau',
+    '<b>Kayak matinal dans les mangroves</b> — avant 8h les crocodiles sont actifs et visibles. Les raies pastenagues nagent à la surface dans les baies peu profondes'
+  ],
+       es:[
+    '<b>Tour con Diego (hijo de Isidro)</b> — WhatsApp +52 986 105 1234. Salida 5:30h antes del amanecer para ver los flamingos alimentarse. En junio son de rosa intenso (alimentación de camarones). Verlos en aguas poco profundas, a veces a 5m. 2.5h, €30/pers',
+    '<b>Las Coloradas en el momento justo</b> — ir entre 16:30 y 17:30h cuando el sol está a 45°. Ponerse de frente al lago con el sol detrás para el reflejo rosa en el agua',
+    '<b>Kayak matinal en los manglares</b> — antes de las 8h los cocodrilos están activos y visibles. Las rayas nadan en la superficie en las bahías poco profundas'
+  ]},
+  rel:{fr:['Observer le coucher de soleil depuis le muelle principal — ciel rose reflété dans la lagune salée','Se promener dans le village à l’heure du retour des pêcheurs (vers 15h)','Biére fraîche avec les locaux au bar face au port — tables en plastique, ambiance vraie'],
+       es:['Observar el atardecer desde el muelle principal — cielo rosa reflejado en la laguna salada','Pasear por el pueblo a la hora de regreso de los pescadores (hacia las 15h)','Cerveza fría con los locales en el bar frente al puerto — mesas de plástico, ambiente auténtico']},
+  food:{fr:['<strong>Restaurant Isleno</strong> (port, maison bleue) — le pêcheur prépare le poisson qu’il vient de pêcher, €8–14. Fermé après 18h','<strong>Los Negritos</strong> (face au débarcadère) — ceviche de crevettes locales, €6, à emporter ou sur place','<strong>Doña Tere</strong> (Calle 10 nº 73) — cuisine maison, sopa de lima, panuchos, €4–8, uniquement le midi'],
+        es:['<strong>Restaurant Isleño</strong> (puerto, casa azul) — el pescador prepara el pescado que acaba de atrapar, €8–14. Cerrado después de las 18h','<strong>Los Negritos</strong> (frente al embarcadero) — ceviche de camarones locales, €6, para llevar o en el lugar','<strong>Doña Tere</strong> (Calle 10 nº 73) — cocina casera, sopa de lima, panuchos, €4–8, solo mediodía']},
+  extras:{fr:['🚤 <b>Tour pêche avec les pêcheurs locaux</b> — embarquer avec un pêcheur à 5h du matin, voir les filets se relever au lever du soleil. Via la coopérative du port, €30–40/pers.','📷 <b>Session photo flamants professionnelle</b> — guide qui connaît les spots de lumière parfaite à 6h. Pour photographes sérieux. €50 guide + €25 bateau'],es:['🚤 <b>Tour pesca con los pescadores locales</b> — embarcar con un pescador a las 5h de la mañana, ver las redes levantarse al amanecer. Via la cooperativa del puerto, €30–40/pers.','📷 <b>Sesión foto flamingos profesional</b> — guía que conoce los spots de luz perfecta a las 6h. Para fotógrafos serios. €50 guía + €25 barco']},
+  bud:{h:'€35–65 (cabañas)',r:'€12–20',a:{fr:'€25–35 tour flamants + Las Coloradas gratuit',es:'€25–35 tour flamingos + Las Coloradas gratis'},tot:{fr:'~€120–180 / 2 nuits · pers.',es:'~€120–180 / 2 noches · pers.'}},
+  sea:{s:5,fr:'⭐⭐⭐⭐⭐ Juin : saison idéale pour les flamants. Couleurs maximales.',es:'⭐⭐⭐⭐⭐ Junio: temporada ideal para los flamingos. Colores máximos.',c:'sg'},
+  tip:{fr:['Contacter Isidro via Facebook "Isidro Río Lagartos" pour réserver le tour','Las Coloradas : y aller entre 16h30 et 18h, lumière dorée','Emporter espèces — aucun DAB dans le village'],
+       es:['Contactar a Isidro por Facebook "Isidro Río Lagartos" para reservar el tour','Las Coloradas: ir entre 16:30 y 18h, luz dorada','Llevar efectivo — no hay cajero en el pueblo']},
+  ph:['Río_Lagartos_Biosphere_Reserve','American_flamingo'],col:'#2a5c8a'},
+
+ {id:'lascoloradas',nm:'Las Coloradas',c:[21.6108,-88.0556],rts:['fanny'],em:'🌸',
+  fday:{fr:'Jour 6 · depuis Río Lágartos (20 min)',es:'Día 6 · desde Río Lágartos (20 min)'},drec:{fr:'Excursion 1h (inclure dans journée Río Lágartos)',es:'Excursión 1h (incluir en jornada Río Lágartos)'},
+  tag:{fr:'Lac rose naturel · Unique au monde · Lumière dorée',es:'Lago rosa natural · Único en el mundo · Luz dorada'},
+  dsc:{fr:'Un lac naturellement rose fuchsia causé par des cyanobactéries et micro-algues dans l’eau salée. Le phénomène est naturel et varie selon la saison. L’image la plus spectaculaire du Yucatán — et pourtant presque inconnu. À 20 min de Río Lágartos en voiture.',
+       es:'Un lago naturalmente rosa fuchsia causado por cianobacterias y microalgas en el agua salada. El fenómeno es natural y varía según la temporada. La imagen más espectacular de Yucatán — y sin embargo casi desconocido. A 20 min de Río Lágartos en coche.'},
+  act:{fr:['Photos depuis la berge nord (côté route) — angle parfait pour avoir lake + ciel + palmiers','Rester minimum 1h pour observer l’évolution de la lumière entre 17h et 18h30','Marcher jusqu’au bord de l’eau — couleur visible de près sans entrer (baignade interdite)'],
+       es:['Fotos desde la orilla norte (lado carretera) — ángulo perfecto para tener lago + cielo + palmeras','Quedarse mínimo 1h para observar la evolución de la luz entre 17h y 18h30','Caminar hasta el borde del agua — color visible de cerca sin entrar (prohibido bañarse)']},
+  rel:{fr:['Profiter du silence total — aucun commerce, aucune infrastructure','Coucher de soleil rose sur l’eau rose — expérience sensorielle unique','Retour tranquille à Río Lágartos pour dîner'],
+       es:['Disfrutar del silencio total — ningún comercio, ninguna infraestructura','Atardecer rosa sobre el agua rosa — experiencia sensorial única','Regreso tranquilo a Río Lágartos para cenar']},
+  food:{fr:['Pas de restauration sur place — prévoir snacks','Retour à Río Lágartos (20 min) pour dîner'],
+        es:['Sin restauración en el lugar — llevar snacks','Regreso a Río Lágartos (20 min) para cenar']},
+  bud:{h:{fr:'Inclus dans la nuit à Río Lágartos',es:'Incluido en la noche en Río Lágartos'},r:{fr:'Rien sur place',es:'Nada en el lugar'},a:{fr:'Accès totalement gratuit',es:'Acceso totalmente gratuito'},tot:{fr:'~€5 carburant',es:'~€5 gasolina'}},
+  sea:{s:5,fr:'⭐⭐⭐⭐⭐ Toute l’année. Rose plus intense en saison sèche (oct-mai), beau aussi en juin.',es:'⭐⭐⭐⭐⭐ Todo el año. Rosa más intenso en temporada seca (oct-may), bello también en junio.',c:'sg'},
+  tip:{fr:['Y aller entre 16h30 et 18h — lumière dorée maximale','Baignade strictement interdite (protection de l’écosystème)','Route de terre praticable en voiture normale','Combiner avec le tour mangroves le même jour'],
+       es:['Ir entre 16:30 y 18h — luz dorada máxima','Prohibido bañarse (protección del ecosistema)','Camino de tierra practicable en coche normal','Combinar con el tour manglares el mismo día']},
+  ph:['Yucatán_Peninsula','Las_Coloradas,_Yucatán'],col:'#e91e8c'},
+
+ 
+ {id:'siankaan',nm:'Sian Ka’an',c:[20.05,-87.52],rts:['yucatan','fanny'],em:'🌊',
+  fday:{fr:'Halte entre Cobá et Bacalar',es:'Parada entre Cobá y Bacalar'},
+  drec:{fr:'Excursion journée ou halte 1 nuit',es:'Excursión de un día o parada 1 noche'},
+  tag:{fr:'Réserve UNESCO · Canaux mayas · Lamantins · Complètement vierge',es:'Reserva UNESCO · Canales mayas · Manatíes · Completamente virgen'},
+  dsc:{fr:"Réserve de la biosphère classée UNESCO, entre Tulum et Bacalar. 500 000 hectares de jungle, mangroves, lagunes et récifs. Les canaux d’irrigation mayas sont toujours intacts. En juin : dauphins, lamantins, raies manta et tortues marines actifs.",
+       es:"Reserva de la biosfera declarada Patrimonio UNESCO, entre Tulum y Bacalar. 500.000 hectáreas de selva, manglares, lagunas y arrecifes. Los canales de irrigación mayas siguen intactos. En junio: delfines, manatíes, mantas y tortugas marinas activos."},
+  act:{fr:[
+    '<b>Flottaison canaux mayas</b> — flotter sur des chambres à air dans les canaux que les Mayas construisirent pour relier leurs cités côtières. Eau verte cristalline à 1m de profondeur, courant naturel. Via Sian Kaʼan Guides, départ 8h, €35–45/pers.',
+    '<b>Kayak dans la lagune Boca Paila</b> — eau douce et salée qui se mélangent en couleurs différentes. Observer les aigles pécheurs et hérons du Yucatán depuis le kayak. €15/2h, inclus dans la plupart des tours',
+    '<b>Snorkeling récif côtier</b> — le récif mésoaméricain borde Sian Kaʼan. Tortues de mer, raies pastenagues et barracudas à 3m de profondeur. Masque fourni'
+  ],
+  es:[
+    '<b>Flotación canales mayas</b> — flotar en cámaras de aire por los canales que los Mayas construyeron para conectar sus ciudades costeras. Agua verde cristalina a 1m de profundidad, corriente natural. Via Sian Kaʼan Guides, salida 8h, €35–45/pers.',
+    '<b>Kayak en la laguna Boca Paila</b> — agua dulce y salada que se mezclan en colores diferentes. Observar águilas pescadoras y garzas de Yucatán desde el kayak. €15/2h, incluido en la mayoría de los tours',
+    '<b>Snorkel arrecife costero</b> — el arrecife mesoamericano bordea Sian Kaʼán. Tortugas marinas, rayas y barracudas a 3m de profundidad. Máscara incluida'
+  ]},
+  rel:{fr:[
+    'Observer le lever du soleil sur la lagune depuis la plage de Boca Paila — pas de lumière artificielle, ciel noir complet',
+    'Passer la nuit dans un éco-lodge sur pilotis au-dessus de la mangrove — sons de la jungle la nuit',
+    'Déjeuner de ceviche préparé par les pêcheurs locaux au bord de l’eau'
+  ],
+  es:[
+    'Ver el amanecer sobre la laguna desde la playa de Boca Paila — sin luz artificial, cielo negro completo',
+    'Pasar la noche en un eco-lodge sobre pilotes encima del manglar — sonidos de la selva de noche',
+    'Almorzar ceviche preparado por los pescadores locales a orillas del agua'
+  ]},
+  food:{fr:[
+    '<b>Boca Paila Camps</b> (intérieur réserve) — buffet de cuisine yucatèque pour les excursionnistes, €8–15',
+    '<b>Los Aguachiles</b> (Tulum, route 307) — en sortant de la réserve, ceviche et aguachile de homard local, €10–20'
+  ],
+  es:[
+    '<b>Boca Paila Camps</b> (interior reserva) — buffet de cocina yucateca para excursionistas, €8–15',
+    '<b>Los Aguachiles</b> (Tulum, carretera 307) — al salir de la reserva, ceviche y aguachile de langosta local, €10–20'
+  ]},
+  extras:{fr:[
+    '🐬 <b>Tour dauphins et lamantins</b> en bateau privé — sortie 6h30 avec biologiste marin. En juin la probabilité est de 80%. Via Sian Kaʼan Biosphere, €60–80/pers.',
+    '🛶 <b>Tour privé canaux mayas</b> avec guide archéologue — contexte historique complet sur la civilisation côtière maya. €50–70/couple',
+    '🏕️ <b>Éco-lodge Boca Paila</b> — nuit dans un bungalow sur pilotis au-dessus de la mangrove, €80–130. Réserver 3 semaines avant'
+  ],
+  es:[
+    '🐬 <b>Tour delfines y manatíes</b> en barco privado — salida 6:30h con biólogo marino. En junio la probabilidad es del 80%. Via Sian Kaʼán Biosphere, €60–80/pers.',
+    '🛶 <b>Tour privado canales mayas</b> con guía arqueólogo — contexto histórico completo sobre la civilización costera maya. €50–70/pareja',
+    '🏕️ <b>Eco-lodge Boca Paila</b> — noche en bungalow sobre pilotes encima del manglar, €80–130. Reservar 3 semanas antes'
+  ]},
+  bud:{h:{fr:'€80–130 éco-lodge ou excursion depuis Cobá',es:'€80–130 eco-lodge o excursión desde Cobá'},r:{fr:'€8–20',es:'€8–20'},a:{fr:'€35–80 selon tour',es:'€35–80 según tour'},tot:{fr:'~€120–230 halte · pers.',es:'~€120–230 parada · pers.'}},
+  sea:{s:5,fr:'⭐⭐⭐⭐⭐ Juin : PARFAIT. Lamantins, dauphins et tortues marines au maximum. Eau chaude 28°C.',es:'⭐⭐⭐⭐⭐ Junio: PERFECTO. Manatíes, delfines y tortugas marinas al máximo. Agua caliente 28°C.',c:'sg'},
+  tip:{fr:['Entrée réserve par la route Tulum-Boca Paila (Hwy 307 Sud puis bifurcation côtière)','Tour obligatoire avec guide agréé UNESCO — pas d’accès individuel à certaines zones','Entre Cobá et Bacalar : 2h de plus sur le trajet mais expérience incomparable','Emporter répulsif — mangroves = moustiques'],
+       es:['Entrada a la reserva por la carretera Tulum-Boca Paila (Hwy 307 Sur luego bifurcación costera)','Tour obligatorio con guía acreditado UNESCO — sin acceso individual a algunas zonas','Entre Cobá y Bacalar: 2h más en el trayecto pero experiencia incomparable','Llevar repelente — manglares = mosquitos']},
+  ph:['Sian_Ka%27an_Biosphere_Reserve','Boca_Paila'],col:'#0e7490'},
+ {id:'bacalar',nm:'Bacalar',c:[18.68,-88.40],rts:['yucatan','fanny'],em:'💎',
+  fday:{fr:'Jours 7–8 · 7-8 Juin',es:'Días 7–8 · 7-8 Junio'},drec:{fr:'4–5 nuits recommandées (2 minimum)',es:'4–5 noches recomendadas (2 mínimo)'},
+  tag:{fr:'Lagune aux 7 couleurs · Eau douce · Le plus beau spot du Mexique',es:'Laguna de 7 colores · Agua dulce · El spot más bello de México'},
+  dsc:{fr:'Lagune d’eau douce de 42km avec sept nuances distinctes de bleu et turquoise. Pas de sargasse, eau cristalline, jungle autour. Fanny et son copain méritent 4–5 nuits ici. La différence avec Tulum : ni foule, ni prix de resort, ni sargasse.',
+       es:'Laguna de agua dulce de 42km con siete tonos distintos de azul y turquesa. Sin sargazo, agua cristalina, selva alrededor. Fanny y su novio merecen 4–5 noches aquí. La diferencia con Tulum: sin multitudes, sin precios de resort, sin sargazo.'},
+  act:{fr:[
+    '<b>Kayak Canal des Pirates</b> — louer chez Ecoyaan (Av. 3, WhatsApp +52 983 161 0028), départ 6h30 pour être seuls. Le canal passe par 7 couleurs en 3km: bleu nuit → turquoise → vert émeralda. Aller jusqu’au fond (45 min) et revenir doucement, €20',
+    '<b>Paddle Banco Tricolor</b> — demander au Hostel Yaxche de vous emmener en lancha (10 min), puis paddler au-dessus du banc de sable où convergent 3 courants de couleurs différentes. Vue imprenable, €15/2h',
+    '<b>Tour voilier coucher de soleil</b> avec El Velero de Bacalar — 2h sur la lagune, apéro inclus, €45/pers. Le rose du ciel se reflète dans l’eau: magique'
+  ],
+       es:[
+    '<b>Kayak Canal de los Piratas</b> — alquilar en Ecoyaan (Av. 3, WhatsApp +52 983 161 0028), salir 6:30h para estar solos. El canal pasa por 7 colores en 3km: azul noche → turquesa → verde esmeralda. Ir al fondo (45 min) y volver despacio, €20',
+    '<b>Paddle Banco Tricolor</b> — pedir al Hostel Yaxche que te lleve en lancha (10 min), luego paddle sobre el banco de arena donde convergen 3 corrientes de diferentes colores. Vista única, €15/2h',
+    '<b>Tour velero al atardecer</b> con El Velero de Bacalar — 2h sobre la laguna, aperitivo incluido, €45/pers. El rosa del cielo se refleja en el agua: mágico'
+  ]},
+  rel:{fr:['<strong>Hostel Yaxche</strong> — hamac suspendu directement au-dessus de la lagune, vue sur 7 couleurs depuis le dock','<strong>Fort San Felipe</strong> (Calle 3 face au parc) — €3, vue sur la lagune depuis les remparts, histoire de pirates XVIIe','<strong>Vélo en ville</strong> — Bacalar centro est minuscule, tout se fait à vélo, location €5/jour','Coucher de soleil depuis le dock public Calle 14 — gratuit, vue spectaculaire sans rien acheter'],
+       es:['<strong>Hostel Yaxche</strong> — hamaca suspendida directamente sobre la laguna, vista de 7 colores desde el muelle','<strong>Fuerte de San Felipe</strong> (Calle 3 frente al parque) — €3, vista de la laguna desde las murallas, historia de piratas siglo XVII','<strong>Bici por el pueblo</strong> — el centro de Bacalar es minúsculo, todo se hace en bici, alquiler €5/día','Atardecer desde el muelle público Calle 14 — gratis, vista espectacular sin comprar nada']},
+  food:{fr:['<strong>El Manantial</strong> (Calle 22 face au parc) — petit-déjeuner local depuis 6h, enfrijoladas, tamales, €3–6, queues de locaux','<strong>Taquería Los Aluxes</strong> (Calle 14 nº 32) — cochinita, bistec, tacos €1.50/pièce, le spot des familles de Bacalar le soir','<strong>Mariscos La Playita</strong> (bord de lagune, Calle 16) — poisson de la lagune grillé, vue sur l’eau, €12–20 le plat complet','<strong>Café Miel y Canela</strong> (Calle 22) — pains artisanaux, café de olla, smoothies aux fruits tropicaux, €3–5'],
+        es:['<strong>El Manantial</strong> (Calle 22 frente al parque) — desayuno local desde las 6h, enfrijoladas, tamales, €3–6, colas de locales','<strong>Taquería Los Aluxes</strong> (Calle 14 nº 32) — cochinita, bistec, tacos €1.50/pieza, el spot de las familias de Bacalar por la noche','<strong>Mariscos La Playita</strong> (orilla laguna, Calle 16) — pescado de la laguna a la parrilla, vista al agua, €12–20 el plato completo','<strong>Café Miel y Canela</strong> (Calle 22) — panes artesanales, café de olla, smoothies de frutas tropicales, €3–5']},
+  extras:{fr:['🍽️ <b>Mágico Restaurant</b> (Av. 3 face au lac) — le meilleur cadre de Bacalar. Dock flottant, coucher de soleil, gastronomie fusion locale. €25–45/plat. Réserver le jour même','⛵ <b>Charter voilier privé</b> — 8h pour 2 pers., vins et déjeuner inclus, navigation jusqu’au Banco Tricolor et au Canal des Pirates. Via Naútica Bacalar WhatsApp +52 983 109 7700, €180–220/couple','🌙 <b>Tour nocturne Canal des Pirates</b> — guide privé, bioluminescence, silence total et ciel étoilé sans lumière artificielle. €60–80/couple. Le moment le plus mémorable de Bacalar'],es:['🍽️ <b>Mágico Restaurant</b> (Av. 3 frente al lago) — el mejor entorno de Bacalar. Dock flotante, atardecer, gastronomía fusión local. €25–45/plato. Reservar el mismo día','⛵ <b>Charter velero privado</b> — 8h para 2 pers., vinos y almuerzo incluidos, navegación hasta el Banco Tricolor y el Canal de los Piratas. Via Naútica Bacalar WhatsApp +52 983 109 7700, €180–220/pareja','🌙 <b>Tour nocturno Canal de los Piratas</b> — guía privado, bioluminiscencia, silencio total y cielo estrellado sin luz artificial. €60–80/pareja. El momento más memorable de Bacalar']},
+  bud:{h:'€45–90 (hostel flottant)',r:'€18–28',a:{fr:'€45 voilier + €20 kayak/jour',es:'€45 velero + €20 kayak/día'},tot:{fr:'~€380–580 / 5 nuits · pers.',es:'~€380–580 / 5 noches · pers.'}},
+  sea:{s:5,fr:'⭐⭐⭐⭐⭐ Juin-Août : PARFAIT. Eau douce = pas de sargasse, pas d’ouragan.',es:'⭐⭐⭐⭐⭐ Junio-Agosto: PERFECTO. Agua dulce = sin sargazo, sin huracanes.',c:'sg'},
+  tip:{fr:['Hostel Yaxche — réserver 3 semaines avant (chambres avec dock privé sur lagune)','Canal des Pirates : avant 9h impérativement pour être seuls','Éviter Tulum — incomparable avec Bacalar pour le rapport qualité/expérience','Depuis Cancún en voiture : 3h30 par autoroute 307 Sud'],
+       es:['Hostel Yaxche — reservar 3 semanas antes (habitaciones con muelle privado en laguna)','Canal de los Piratas: antes de las 9h para estar solos','Evitar Tulum — incomparable con Bacalar en relación calidad/experiencia','Desde Cancún en coche: 3.5h por autopista 307 Sur']},
+  ph:['Bacalar,_Quintana_Roo','Bacalar_Lake'],col:'#2a5c8a'},
+
+ {id:'coba',nm:'Cobá',c:[20.4933,-87.7246],rts:['yucatan','fanny'],em:'🌿',
+  fday:{fr:'Jours 9–10 · 9-10 Juin',es:'Días 9–10 · 9-10 Junio'},drec:{fr:'1 nuit recommandée',es:'1 noche recomendada'},
+  tag:{fr:'Pyramide dans la jungle · Vélo entre ruines · Base Punta Laguna',es:'Pirámide en la selva · Bici entre ruinas · Base Punta Laguna'},
+  dsc:{fr:'Site maya immergé dans la jungle. La pyramide Nohoch Mul (42m) est encore ouverte à la montée — contrairement à Chichén Itzá. On y monte avec une corde et la vue sur la jungle est extraordinaire. Le site se fait à vélo entre les ruines.',
+       es:'Sitio maya inmerso en la selva. La pirámide Nohoch Mul (42m) aún está abierta para subir — a diferencia de Chichén Itzá. Se sube con una cuerda y la vista sobre la selva es extraordinaria. El sitio se hace en bici entre las ruinas.'},
+  act:{fr:[
+    '<b>Pyramide Nohoch Mul (42m)</b> — aller directement sans s’arrêter (20 min de marche en jungle). Monter avec la corde centrale, 120 marches à 70° d’inclinaison. Vue jungle à 360° jusqu’à l’horizon sans aucun autre bâtiment visible. Avant 9h impérativement',
+    '<b>Vélo entre les stèles</b> — le site a 6500 structures dont la majorité est sous la jungle. Chercher la Stèle 1 (la plus décorée du site). Location à l’entrée €3',
+    '<b>Cénote Multun-Ha</b> — à 2km du site, sauter depuis un rocher naturel à 4m dans l’eau noire de tanin. Presque uniquement des locaux. €4'
+  ],
+       es:[
+    '<b>Pirámide Nohoch Mul (42m)</b> — ir directo sin parar (20 min caminando en selva). Subir con la cuerda central, 120 escalones a 70° de inclinación. Vista selva 360° hasta el horizonte sin ningún otro edificio visible. Antes de las 9h obligatoriamente',
+    '<b>Bici entre las estelas</b> — el sitio tiene 6500 estructuras, la mayoría bajo la selva. Buscar la Estela 1 (la más decorada del sitio). Alquiler en la entrada €3',
+    '<b>Cenote Multun-Ha</b> — a 2km del sitio, saltar desde una roca natural a 4m en el agua negra de tanino. Casi solo locales. €4'
+  ]},
+  rel:{fr:['Les ruines sont entourées de deux lacs — se promener entre Lago Cobá et Lago Macanxoc au coucher du soleil','Birdwatching matinal — toucans et perroquets visibles depuis les chemins entre les ruines','Hôtel La Pirámide Cobá (bord de lac) — hamac avec vue lac pour récupérer après la visite'],
+       es:['Las ruinas están rodeadas de dos lagos — pasear entre Lago Cobá y Lago Macanxoc al atardecer','Birdwatching matinal — tucanes y loros visibles desde los caminos entre las ruinas','Hotel La Pirámide Cobá (orilla del lago) — hamaca con vista lago para recuperarse después de la visita']},
+  food:{fr:['<strong>La Pirámide Restaurant</strong> (entrée du site) — cuisine locale correcte, sopa de lima maison, €7–12','<strong>Doña Pina</strong> (pueblo de Cobá, Calle Principal) — tacos et quesadillas faits maison €2–4, uniquement le midi','Fruits frais (papaye, mamey, jicama) chez les vendeurs à la sortie — €1–2'],
+        es:['<strong>La Pirámide Restaurant</strong> (entrada del sitio) — cocina local correcta, sopa de lima casera, €7–12','<strong>Doña Pina</strong> (pueblo de Cobá, Calle Principal) — tacos y quesadillas caseros €2–4, solo mediodía','Frutas frescas (papaya, mamey, jícama) con los vendedores a la salida — €1–2']},
+  extras:{fr:['🌿 <b>Tour écologique privé</b> — 4h avec guide botaniste bilingue. Identifier les plantes médicinales mayas, les arbres sacrés et les oiseaux du site. €50–70/couple','🏊 <b>Cénote Tamcach-Ha</b> — à 5km de Cobá, entrée sous un figuier étrangleur géant, cascade intérieure naturelle, €8. Quasi inconnu des touristes étrangers'],es:['🌿 <b>Tour ecológico privado</b> — 4h con guía botánico bilingüe. Identificar plantas medicinales mayas, árboles sagrados y aves del sitio. €50–70/pareja','🏊 <b>Cenote Tamcach-Ha</b> — a 5km de Cobá, entrada bajo un ficus estrangulador gigante, cascada interior natural, €8. Casi desconocido para turistas extranjeros']},
+  bud:{h:'€40–75',r:'€12–20',a:{fr:'€8 entrée + €3 vélo + €5 cénote',es:'€8 entrada + €3 bici + €5 cenote'},tot:{fr:'~€100–180 / 1 nuit · pers.',es:'~€100–180 / 1 noche · pers.'}},
+  sea:{s:4,fr:'Juin : pluies possibles en fin d’après-midi, jungle magnifique et fraîche après.',es:'Junio: posibles lluvias al final de la tarde, selva magnífica y fresca después.',c:'so'},
+  tip:{fr:['Arriver à l’ouverture à 8h — chaleur de 40°C dès 10h30','Confirmer que Nohoch Mul est ouverte à la montée (fermée parfois pour entretien)','Cobá à 2h en voiture depuis Bacalar, 1h30 depuis Tulum'],
+       es:['Llegar a la apertura a las 8h — calor de 40°C desde las 10:30h','Confirmar que Nohoch Mul está abierta para subir (cerrada a veces por mantenimiento)','Cobá a 2h en coche desde Bacalar, 1.5h desde Tulum']},
+  ph:['Cobá','Nohoch_Mul'],col:'#2a5c8a'},
+
+ {id:'puntalaguna',nm:'Punta Laguna',c:[20.6000,-87.6167],rts:['fanny'],em:'🐒',
+  fday:{fr:'Jour 10 · depuis Cobá (20 min)',es:'Día 10 · desde Cobá (20 min)'},drec:{fr:'Excursion demi-journée',es:'Excursión media jornada'},
+  tag:{fr:'Singes araignées sauvages · Kayak · Famille maya Canul',es:'Monos araña salvajes · Kayak · Familia maya Canul'},
+  dsc:{fr:'Réserve naturelle gérée par la famille maya Canul depuis 4 générations. Des singes araignées et hurleurs complètement sauvages vivent dans la canopée et descendent parfois jusqu’aux visiteurs. L’argent va directement à la communauté.',
+       es:'Reserva natural gestionada por la familia maya Canul desde 4 generaciones. Monos araña y aulladores completamente salvajes viven en el dosel y a veces bajan hasta los visitantes. El dinero va directamente a la comunidad.'},
+  act:{fr:['<strong>Guide maya de la famille Canul</strong> — ils connaissent les arbres où dorment les singes, arriver à 7h pour les voir se nourrir','<strong>Kayak dans la lagune</strong> — eau noire de tanin, calme total, kayaks fournis avec l’entrée','<strong>Cérémonie maya de bienvenue</strong> — courte prière d’ouverture avec copal, incluse dans l’entrée','Observer aussi : toucans, hérons, crocodiles depuis les kayaks'],
+       es:['<strong>Guía maya de la familia Canul</strong> — conocen los árboles donde duermen los monos, llegar a las 7h para verlos alimentarse','<strong>Kayak en la laguna</strong> — agua negra de tanino, calma total, kayaks incluidos con la entrada','<strong>Ceremonia maya de bienvenida</strong> — breve oración de apertura con copal, incluida en la entrada','Observar también: tucanes, garzas, cocodrilos desde los kayaks']},
+  rel:{fr:['S’asseoir sous la canopée et attendre — les singes descendent parfois d’eux-mêmes','Déjeuner de tamales préparés par les femmes de la famille (disponible si commandé à l’avance)','La lagune est totalement silencieuse — moment de paix après l’agitation de Cobá'],
+       es:['Sentarse bajo el dosel y esperar — los monos bajan a veces por sí solos','Almuerzo de tamales preparados por las mujeres de la familia (disponible si se pide con antelación)','La laguna está en silencio total — momento de paz después del bullicio de Cobá']},
+  food:{fr:['<strong>Tamales de la famille Canul</strong> — commandés la veille, €3–4, recette traditionnelle maya avec epazote','Pas de restaurant — prévoir fruits et eau depuis Cobá'],
+        es:['<strong>Tamales de la familia Canul</strong> — pedidos el día anterior, €3–4, receta tradicional maya con epazote','Sin restaurante — llevar frutas y agua desde Cobá']},
+  bud:{h:{fr:'Excursion depuis Cobá (20 min)',es:'Excursión desde Cobá (20 min)'},r:'€3–5',a:{fr:'€8–12 entrée + kayak inclus',es:'€8–12 entrada + kayak incluido'},tot:{fr:'~€20–35 excursion · pers.',es:'~€20–35 excursión · pers.'}},
+  sea:{s:5,fr:'⭐⭐⭐⭐⭐ Juin : singes très actifs le matin. Jungle luxuriante.',es:'⭐⭐⭐⭐⭐ Junio: monos muy activos por la mañana. Selva exuberante.',c:'sg'},
+  tip:{fr:['Appeler la veille pour réserver : +52 984 806 4040 (famille Canul)','Arriver avant 8h pour les singes actifs','Emporter insectifuge — jungle dense','L’argent va directement à la famille, pas d’intermédiaire'],
+       es:['Llamar el día anterior para reservar: +52 984 806 4040 (familia Canul)','Llegar antes de las 8h para los monos activos','Llevar repelente — selva densa','El dinero va directamente a la familia, sin intermediario']},
+  ph:['Geoffroy%27s_spider_monkey','Cobá'],col:'#e91e8c'},
+
+ {id:'holbox',nm:'Isla Holbox',c:[21.53,-87.29],rts:['yucatan','mixta','fanny'],em:'🏝️',
+  fday:{fr:'Jours 11–13 · Fin parfaite ✈️',es:'Días 11–13 · Final perfecto ✈️'},drec:{fr:'3 nuits recommandées',es:'3 noches recomendadas'},
+  tag:{fr:'Sans voitures · Requins baleines · Bioluminescence · Fin idéale',es:'Sin coches · Tiburones ballena · Bioluminiscencia · Final ideal'},
+  dsc:{fr:'La fin de voyage parfaite. Île dans le Golfe du Mexique — pas de voiture (garer à Chiquilá), pas de sargasse. Requins baleines en juin-septembre. Le dernier soir : tour bioluminescent. Jour 14 : ferry 8h → Cancún 10h30 → aéroport avec large marge pour vol 20h15.',
+       es:'El final de viaje perfecto. Isla en el Golfo de México — sin coches (aparcar en Chiquilá), sin sargazo. Tiburones ballena en junio-septiembre. Última noche: tour bioluminiscente. Día 14: ferry 8h → Cancún 10:30h → aeropuerto con margen amplio para vuelo 20:15h.'},
+  act:{fr:[
+    '<b>Tiburones baleines</b> avec Holbox Dream (WhatsApp +52 984 875 2022) — départ 7h30, 2h de navigation jusqu’au Banco Catoche. L’eau est verte (phytoplancton). On nage avec eux à 1–2m, max 6 pers. Réserver 2 sem. avant, €75',
+    '<b>Flamants roses à Punta Mosquito</b> — louer un vélo la veille (€5). Partir à 5h30. Les flamants se nourrissent en eau peu profonde. Avancer lentement sans bruit. En juin, des centaines. 4km de piste sablonneuse',
+    '<b>Bioluminescence — dernière nuit</b> avec Holbox Kayak Tours: plancton dinoflagelado bleu électrique au toucher. Meilleur effet à 200m du village sans lumière artificielle, €35'
+  ],
+       es:[
+    '<b>Tiburones ballena</b> con Holbox Dream (WhatsApp +52 984 875 2022) — salida 7:30h, 2h de navegación hasta Banco Catoche. Agua verde (fitoplancton). Se nada con ellos a 1–2m, máx 6 pers. Reservar 2 sem. antes, €75',
+    '<b>Flamingos en Punta Mosquito</b> — alquilar bici el día anterior (€5). Salir a las 5:30h. Los flamingos se alimentan en aguas poco profundas. Avanzar lento sin ruido. En junio hay cientos. 4km de pista arenosa',
+    '<b>Bioluminiscencia — última noche</b> con Holbox Kayak Tours: plancton dinoflagelado azul eléctrico al tocarlo. Mejor efecto a 200m del pueblo sin luz artificial, €35'
+  ]},
+  rel:{fr:['<strong>Hamac sur la plage El Muelle</strong> — hamacs publics accrochés aux palmiers face à la mer, coin parfait pour lire','Coucher de soleil depuis l’embarcadère principal — sky rose sur mer calme, avec les locaux et les pêcheurs','Golf cart autour de l’île — €40/jour, liberté totale, routes de sable, aucune voiture','<strong>Roots Bar</strong> (Calle Palomino) — mezcal et cocktails sur la plage, musique live le vendredi'],
+       es:['<strong>Hamaca en playa El Muelle</strong> — hamacas públicas colgadas en las palmeras frente al mar, rincón perfecto para leer','Atardecer desde el embarcadero principal — cielo rosa sobre mar calmado, con los locales y pescadores','Golf cart por la isla — €40/día, libertad total, caminos de arena, sin coches','<strong>Roots Bar</strong> (Calle Palomino) — mezcal y cocktails en la playa, música en vivo los viernes']},
+  food:{fr:['<strong>El Chapulim</strong> (Calle Tiburón Ballena) — meilleurs tacos de poisson de l’île €3, terrasse en plein air, file de locaux depuis 2010','<strong>Los Peleones</strong> (face à la plage) — ceviche de poulpe et tostadas de marlín, €8–12, les locaux y vont en famille le dimanche','<strong>Vivo Resorts beach club</strong> — accès plage + poisson grillé, €15–25 le plat, vue mer directe','<strong>Las Panchas</strong> (Calle Igualdad) — petit-déjeuner traditionnel : huevos rancheros, chilaquiles, €5–8 depuis 6h'],
+        es:['<strong>El Chapulim</strong> (Calle Tiburón Ballena) — mejores tacos de pescado de la isla €3, terraza al aire libre, cola de locales desde 2010','<strong>Los Peleones</strong> (frente a la playa) — ceviche de pulpo y tostadas de marlín, €8–12, los locales van en familia los domingos','<strong>Vivo Resorts beach club</strong> — acceso playa + pescado a la parrilla, €15–25 el plato, vista al mar directa','<strong>Las Panchas</strong> (Calle Igualdad) — desayuno tradicional: huevos rancheros, chilaquiles, €5–8 desde las 6h']},
+  extras:{fr:['🍽️ <b>Roots Restaurant</b> (Calle Palomino, frente a la playa) — ceviche de homard, tostadas de marlín fumé, carpaccio de poisson. Ambiance hippie-chic, €18–35/plat','🎣 <b>Pêche sportive privée</b> — demi-journée en mer avec capitaine local, canne et appâts fournis. Espèces: permit, snook, tarpon. Via Holbox Fishing Tours, €120–150/couple','🌊 <b>Tour privé Yalahau</b> — source d’eau douce naturelle accessible uniquement en bateau (30 min). Flamants, crocodiles et mangroves vierges. Quasi inconnu. €40–55/pers.'],es:['🍽️ <b>Roots Restaurant</b> (Calle Palomino, frente a la playa) — ceviche de langosta, tostadas de marlín ahumado, carpaccio de pescado. Ambiente hippie-chic, €18–35/plato','🎣 <b>Pesca deportiva privada</b> — media jornada en el mar con capitán local, caña y cebos incluidos. Especies: permit, robalo, tarpón. Via Holbox Fishing Tours, €120–150/pareja','🌊 <b>Tour privado Yalahau</b> — manantial de agua dulce natural accesible solo en barco (30 min). Flamingos, cocodrilos y manglares vírgenes. Casi desconocido. €40–55/pers.']},
+  bud:{h:'€65–95/nuit hostel boutique',r:'€25–40',a:{fr:'€75 baleines + €35 bioluminescence',es:'€75 ballena + €35 bioluminiscencia'},tot:{fr:'~€370–460 / 3 nuits · pers.',es:'~€370–460 / 3 noches · pers.'}},
+  sea:{s:5,fr:'⭐⭐⭐⭐⭐ Juin : PARFAIT. Requins baleines actifs. Bioluminescence intense.',es:'⭐⭐⭐⭐⭐ Junio: PERFECTO. Tiburones ballena activos. Bioluminiscencia intensa.',c:'sg'},
+  tip:{fr:['Garer la voiture à Chiquilá : Parking Los Mangos €5/jour, gardé 24h','Réserver tour requins baleines avec Holbox Dream 2 semaines avant','Jour 14 : ferry 8h → voiture → Cancún → aéroport à 15h ✅ large marge pour vol 20h15','Pas de DAB sur l’île — retirer à Chiquilá ou Cancún'],
+       es:['Aparcar el coche en Chiquilá: Parking Los Mangos €5/día, vigilado 24h','Reservar tour tiburones ballena con Holbox Dream 2 semanas antes','Día 14: ferry 8h → coche → Cancún → aeropuerto a las 15h ✅ margen amplio para vuelo 20:15h','Sin cajero en la isla — sacar en Chiquilá o Cancún']},
+  ph:['Holbox_Island','Whale_shark'],col:'#2a5c8a'},
+
+ {id:'merida',nm:'Mérida',c:[20.97,-89.59],rts:['yucatan','mixta'],em:'🎭',
+  fday:null,drec:{fr:'2–3 nuits recommandées',es:'2–3 noches recomendadas'},
+  tag:{fr:'Capitale culturelle · Gastronomie yucatèque · Marchés vivants',es:'Capital cultural · Gastronomía yucateca · Mercados vivos'},
+  dsc:{fr:'Capitale du Yucatán, ville vivante et cosmopolite. La gastronomie est l’une des meilleures du Mexique. Architecture coloniale, Paseo Montejo et une vie de quartier authentique. Temps libre l’après-midi — le soleil brûle dès 11h.',
+       es:'Capital de Yucatán, ciudad viva y cosmopolita. La gastronomía es una de las mejores de México. Arquitectura colonial, Paseo Montejo y una vida de barrio auténtica. Actividades en la mañana — el sol quema desde las 11h.'},
+  act:{fr:['<strong>Tour vélo Paseo Montejo</strong> avec Mérida en Bici (dimanche matin, route fermée aux voitures) — €12 location','<strong>Cénote X’batun</strong> (30 min en voiture) — presque vide, plateforme pour sauter, eaux cristallines, €3','<strong>Uxmal</strong> (80 km, 1h en voiture) — plus beau site maya du Yucatán, moins fréquenté que Chichén Itzá, €15','Tour Casa de Montejo et Plaza Mayor — architecture coloniale du XVIe, visite libre'],
+       es:['<strong>Tour bici Paseo Montejo</strong> con Mérida en Bici (domingo mañana, carretera cerrada a coches) — €12 alquiler','<strong>Cenote X\'batun</strong> (30 min en coche) — casi vacío, plataforma para saltar, aguas cristalinas, €3','<strong>Uxmal</strong> (80 km, 1h en coche) — sitio maya más hermoso de Yucatán, menos frecuentado que Chichén Itzá, €15','Tour Casa de Montejo y Plaza Mayor — arquitectura colonial del siglo XVI, visita libre']},
+  rel:{fr:['<strong>Marché Lucas de Gálvez</strong> (Calle 67 y 56) — à 7h du matin avec les ménagères, cochinita pibil fraîche, €2 le taco','Paseo Montejo au coucher du soleil — terrasses de café sous les ficus centenaires','Concert gratuit Plaza Grande le dimanche à 11h — orchestre philharmonique municipal','Barrio de Santiago — moins touristique, habitants assis sur leurs bancs de rue'],
+       es:['<strong>Mercado Lucas de Gálvez</strong> (Calle 67 y 56) — a las 7h de la mañana con las amas de casa, cochinita pibil fresca, €2 el taco','Paseo Montejo al atardecer — terrazas de café bajo los ficus centenarios','Concierto gratis Plaza Grande los domingos a las 11h — orquesta filarmónica municipal','Barrio de Santiago — menos turístico, habitantes sentados en sus bancos de calle']},
+  food:{fr:['<strong>La Chaya Maya</strong> (Calle 57 nº 481) — sopa de lima, poc chuc, panuchos, €8–15, institution depuis 30 ans','<strong>Mercado 60</strong> (Calle 60 y 59) — 40 stands de cuisinières locales, déjeuner €4–8, fréquenté uniquement par des Méridiens','<strong>Apoala</strong> (Parque Santa Lucía) — cuisine mexicaine créative, mezcal artisanal, €15–25, belle terrasse','<strong>Pizzas de Pato</strong> (Parque Santa Ana) — pizza au four à bois + mezcal en terrasse, €8–14, jeunes locaux'],
+        es:['<strong>La Chaya Maya</strong> (Calle 57 nº 481) — sopa de lima, poc chuc, panuchos, €8–15, institución desde hace 30 años','<strong>Mercado 60</strong> (Calle 60 y 59) — 40 puestos de cocineras locales, almuerzo €4–8, frecuentado solo por meridanos','<strong>Apoala</strong> (Parque Santa Lucía) — cocina mexicana creativa, mezcal artesanal, €15–25, bonita terraza','<strong>Pizzas de Pato</strong> (Parque Santa Ana) — pizza de horno de leña + mezcal en terraza, €8–14, jóvenes locales']},
+  extras:{fr:['🍽️ <b>Kuuk</b> (Av. Pérez Ponce 109) — la seule table gastronomique étoilée du Yucatán. Menu €55–80/pers. Réserver 2 semaines avant — considéré meilleur restaurant du Mexique 2024','🍽️ <b>Apoala</b> (Parque Santa Lucía) — cuisine mexicaine créative, sélection mezcal de 80+ références. Terrasse coloniale animée, €18–30/plat','🏛️ <b>Tour privé haciendas henequeneras</b> — visiter Hacienda Sotuta de Peón (en activité), cenote de l’hacienda, production de sisal. 3h, €45–60/pers.'],es:['🍽️ <b>Kuuk</b> (Av. Pérez Ponce 109) — la única mesa gastronómica de autor del Yucatán. Menú €55–80/pers. Reservar 2 semanas antes — considerado mejor restaurante de México 2024','🍽️ <b>Apoala</b> (Parque Santa Lucía) — cocina mexicana creativa, selección mezcal de 80+ referencias. Terraza colonial animada, €18–30/plato','🏛️ <b>Tour privado haciendas henequeneras</b> — visitar Hacienda Sotuta de Peón (en actividad), cenote de la hacienda, producción de sisal. 3h, €45–60/pers.']},
+  bud:{h:'€55–100',r:'€18–30',a:{fr:'€3–15 cénotes + €15 Uxmal',es:'€3–15 cenotes + €15 Uxmal'},tot:{fr:'~€240–400 / 3 nuits · pers.',es:'~€240–400 / 3 noches · pers.'}},
+  sea:{s:3,fr:'Juin-Août : chaleur 38–40°C. Activités impérativement le matin. Pluies 16h–18h.',es:'Junio-Agosto: calor 38–40°C. Actividades obligatoriamente en la mañana. Lluvias 16h–18h.',c:'sw'},
+  tip:{fr:['Parking couvert sécurisé : Terminal de Autobuses centre €4/jour','Marché Lucas de Gálvez : uniquement avant 10h — vide après','Chaque barrio a sa propre fête patronale en juin — demander aux habitants'],
+       es:['Parking cubierto seguro: Terminal de Autobuses centro €4/día','Mercado Lucas de Gálvez: solo antes de las 10h — vacío después','Cada barrio tiene su propia fiesta patronal en junio — preguntar a los habitantes']},
+  ph:['Mérida,_Yucatán','Paseo_de_Montejo'],col:'#2a5c8a'},
+
+ {id:'oaxaca',nm:'Oaxaca Ville',c:[17.07,-96.72],rts:['oaxaca','mixta'],em:'🫙',
+  fday:null,drec:{fr:'4 nuits recommandées',es:'4 noches recomendadas'},
+  tag:{fr:'Meilleure gastronomie Mexique · Mezcal · Monte Albán',es:'Mejor gastronomía México · Mezcal · Monte Albán'},
+  dsc:{fr:'Pour un couple français, Oaxaca est le destination la plus excitante du Mexique. Gastronomie classée Patrimoine immatériel de l’UNESCO, mezcal artisanal, scène culturelle intense, marchés extraordinaires. La Guelaguetza en juillet est le plus grand festival indigène du pays.',
+       es:'Para una pareja francesa, Oaxaca es el destino más emocionante de México. Gastronomía declarada Patrimonio inmaterial de la UNESCO, mezcal artesanal, escena cultural intensa, mercados extraordinarios. La Guelaguetza en julio es el mayor festival indígena del país.'},
+  act:{fr:['<strong>Cours de cuisine mole negro</strong> chez Casa Crespo ou La Cocina de Frida — 4h, de la pasta de chile au plat final, €35–45','<strong>Monte Albán</strong> en vélo depuis la ville avec Bicicletas Pedro Martínez (18 km aller) — site zapotèque à l’aube, €15 entrée','<strong>Teotitlán del Valle</strong> (30 min en voiture) — voir les tisseuses à pied d’oeuvre avec laine naturelle, teintures végétales','<strong>Sierra Juárez</strong> — randonnée d’une journée dans les Pueblos Mancomunados avec guide local'],
+       es:['<strong>Clase cocina mole negro</strong> en Casa Crespo o La Cocina de Frida — 4h, desde la pasta de chile hasta el plato final, €35–45','<strong>Monte Albán</strong> en bici desde la ciudad con Bicicletas Pedro Martínez (18 km ida) — sitio zapoteca al amanecer, €15 entrada','<strong>Teotitlán del Valle</strong> (30 min en coche) — ver a las tejedoras trabajando con lana natural, tintes vegetales','<strong>Sierra Juárez</strong> — senderismo de un día en los Pueblos Mancomunados con guía local']},
+  rel:{fr:['<strong>In Situ Mezcalería</strong> (Calle Murguía 509) — 300+ variétés artisanales de mezcal, dégustation guidée €8–15, le propriétaire Eduardo est légendaire','<strong>Barrio Jalatlaco</strong> au coucher du soleil — le plus beau et tranquille de la ville, lampadaires coloniaux, sans touristes','<strong>Zócalo</strong> — café de olla sur les bancs en regardant la vie passer, concerts le jeudi et dimanche soir','Monte Albán au coucher du soleil depuis le belvédère — vue sur la vallée entière, €15'],
+       es:['<strong>In Situ Mezcalería</strong> (Calle Murguía 509) — 300+ variedades artesanales de mezcal, degustación guiada €8–15, el propietario Eduardo es legendario','<strong>Barrio Jalatlaco</strong> al atardecer — el más bonito y tranquilo de la ciudad, farolas coloniales, sin turistas','<strong>Zócalo</strong> — café de olla en los bancos viendo pasar la vida, conciertos los jueves y domingos por la noche','Monte Albán al atardecer desde el mirador — vista de todo el valle, €15']},
+  food:{fr:['<strong>Itanoní</strong> (Belisario Domínguez 513) — uniquement tortillas et atole de maïs héritagé, petit-déjeuner €4–7, file à 8h30','<strong>Mercado 20 de Noviembre</strong> (Calle Aldama) — corredores de humo : griller son propre tasajo et chorizo depuis des années, €5–10','<strong>Pasillo de Humo</strong> (Pino Suárez 806) — gastronomie oaxaqueña contemporaine par Rodolfo Castellanos, €20–35, réserver','<strong>Los Danzantes</strong> (Macedonio Alcalá 403) — mezcal de qualité + cuisine de terroir, terrasse coloniale, €15–25'],
+        es:['<strong>Itanoní</strong> (Belisario Domínguez 513) — solo tortillas y atole de maíz patrimonial, desayuno €4–7, cola a las 8:30h','<strong>Mercado 20 de Noviembre</strong> (Calle Aldama) — corredores del humo: asar su propio tasajo y chorizo desde hace años, €5–10','<strong>Pasillo de Humo</strong> (Pino Suárez 806) — gastronomía oaxaqueña contemporánea por Rodolfo Castellanos, €20–35, reservar','<strong>Los Danzantes</strong> (Macedonio Alcalá 403) — mezcal de calidad + cocina de terruño, terraza colonial, €15–25']},
+  extras:{fr:['🍽️ <b>Pitiona</b> (Calle 5 de Mayo 312) — gastronomie d’auteur oaxacaine par le chef Jorge León. Menu dégustation 7 temps avec maridaje mezcal, €45–65/pers. Réserver 1 semaine avant','🍽️ <b>Criollo</b> (Constitución 104) — restaurant de Enrique Olvera (fondateur de Pujol CDMX). Ingrédients locaux, cuisine de recherche, €35–55. Réserver impérativement','🏺 <b>Tour distillerie mezcal privé</b> à Matatlán (45 min) — "capitale mondiale du mezcal". Voir la production depuis le maguey sauvage jusqu’au verre. Guide bilingue, €50 + dégustations incluses'],es:['🍽️ <b>Pitiona</b> (Calle 5 de Mayo 312) — gastronomía de autor oaxaqueña del chef Jorge León. Menú degustación 7 tiempos con maridaje mezcal, €45–65/pers. Reservar 1 semana antes','🍽️ <b>Criollo</b> (Constitución 104) — restaurante de Enrique Olvera (fundador de Pujol CDMX). Ingredientes locales, cocina de investigación, €35–55. Reservar imprescindiblemente','🏺 <b>Tour destilería mezcal privado</b> en Matatlán (45 min) — "capital mundial del mezcal". Ver la producción desde el maguey silvestre hasta el vaso. Guía bilingüe, €50 + degustaciones incluidas']},
+  bud:{h:'€55–95 (Jalatlaco)',r:'€22–40',a:{fr:'€35–45 cours cuisine + €15 Monte Albán',es:'€35–45 clase cocina + €15 Monte Albán'},tot:{fr:'~€360–560 / 4 nuits · pers.',es:'~€360–560 / 4 noches · pers.'}},
+  sea:{s:5,fr:'⭐⭐⭐⭐⭐ Juin-Août : pas d’ouragans ni sargasse. Guelaguetza en juillet !',es:'⭐⭐⭐⭐⭐ Junio-Agosto: sin huracanes ni sargazo. ¡Guelaguetza en julio!',c:'sg'},
+  tip:{fr:['Loger à Jalatlaco — à 10 min du zócalo, calme et magnifique','Guelaguetza (2e et 3e lundi de juillet) — réserver billets et hôtel 2 mois avant','In Situ : appeler avant, Eduardo donne parfois des dégustations privées après fermeture'],
+       es:['Alojarse en Jalatlaco — a 10 min del zócalo, tranquilo y precioso','Guelaguetza (2º y 3er lunes de julio) — reservar entradas y hotel 2 meses antes','In Situ: llamar antes, Eduardo a veces da degustaciones privadas después de cerrar']},
+  ph:['Oaxaca_City','Oaxaca'],col:'#c4623a'},
+
+ 
+ {id:'montalban',nm:'Monte Albán',c:[17.0436,-96.7675],rts:['oaxaca'],em:'🏛️',
+  fday:null,drec:{fr:'Excursion journée',es:'Excursión de un día'},
+  tag:{fr:'Cité zapotèque · Sur une montagne · Vue sur la vallée',es:'Ciudad zapoteca · En una montaña · Vista del valle'},
+  dsc:{fr:"Fondée vers 500 av. J.-C., Monte Albán fut la capitale de l’empire zapotèque. Le site est bâti au sommet d’une montagne artificiellement aplanie — un exploit d’ingénierie préhispanique. À l’aube, avant les touristes, le silence est total.",
+       es:"Fundada hacia 500 a.C., Monte Albán fue la capital del Imperio Zapoteca. El sitio fue construido en la cima de una montaña aplananada artificialmente — una hazaña de ingeniería prehispánica. Al amanecer, antes de los turistas, el silencio es total."},
+  act:{fr:[
+    '<b>Vélo depuis Oaxaca</b> — avec Bicicletas Pedro Martínez (Reforma 401), 18km en montée progressive. Descente en 45 min. Apporter eau et snacks, €4 location + €15 entrée',
+    '<b>Gran Plaza à l’aube</b> — arriver à l’ouverture (8h) quand la lumière est rasante sur les temples. Les ombres longues et le silence total durent 45 min avant les premiers groupes',
+    '<b>Les Danzantes</b> — galerie de pierres sculptées représentant des prisonniers. Certaines postures semblent indiquer des sacrifices ou des actes médicaux — encore débattus par les archéologues',
+    '<b>Observatoire El Edificio J</b> — orienté selon Bêta Orionis pour marquer les saisons. L’une des rares constructions astronomiques du Mexique préhispanique'
+  ],
+  es:[
+    '<b>Bici desde Oaxaca</b> — con Bicicletas Pedro Martínez (Reforma 401), 18km en subida progresiva. Bajada en 45 min. Llevar agua y snacks, €4 alquiler + €15 entrada',
+    '<b>Gran Plaza al amanecer</b> — llegar a la apertura (8h) cuando la luz es rasante sobre los templos. Las sombras largas y el silencio total duran 45 min antes de los primeros grupos',
+    '<b>Los Danzantes</b> — galería de piedras esculpidas representando prisioneros. Algunas posturas parecen indicar sacrificios o actos médicos — aún debatidos por los arqueólogos',
+    '<b>Observatorio Edificio J</b> — orientado según Beta Orionis para marcar las estaciones. Una de las pocas construcciones astronómicas del México prehispánico'
+  ]},
+  rel:{fr:[
+    'Coucher de soleil depuis le belvédère nord — la vallée d’Oaxaca s’illumine en orange, vue à 360°. Arriver 30 min avant le crépuscule',
+    'La Gran Plaza est si vaste qu’on peut s’asseoir loin des groupes et avoir le site pour soi',
+    'Descente en voiture ou taxi collectif depuis l’entrée — demander au chauffeur de s’arrêter aux points de vue (3 arrêts sur la route)'
+  ],
+  es:[
+    'Atardecer desde el mirador norte — el Valle de Oaxaca se ilumina en naranja, vista a 360°. Llegar 30 min antes del crepúsculo',
+    'La Gran Plaza es tan vasta que se puede sentar lejos de los grupos y tener el sitio para uno',
+    'Bajada en coche o taxi colectivo desde la entrada — pedir al conductor que pare en los miradores (3 paradas en la ruta)'
+  ]},
+  food:{fr:[
+    '<b>Comedor Los Jazmines</b> (entrée du site) — tlayuda au tasajo et quesillo frais, €6–8',
+    '<b>Mezcal artisanal</b> chez les vendeurs locaux à la sortie — San Luis Amatlán, €8–12 la bouteille 0.5L',
+    'Déjeuner de retour à Oaxaca : <b>Itanoní</b> (Belisario Domínguez 513)'
+  ],
+  es:[
+    '<b>Comedor Los Jazmines</b> (entrada del sitio) — tlayuda con tasajo y quesillo fresco, €6–8',
+    '<b>Mezcal artesanal</b> con los vendedores locales a la salida — San Luis Amatlán, €8–12 la botella 0.5L',
+    'Almuerzo de regreso en Oaxaca: <b>Itanoní</b> (Belisario Domínguez 513)'
+  ]},
+  extras:{fr:['👥 <b>Guide archéologue privé INAH</b> — 2h avec contexte zapotèque approfondi: astronomie, politique, relation avec Teotihuacán. €40–60. Trouver les guides à l’entrée','🍽️ <b>Dîner sur les toits d’Oaxaca</b> après la visite — restaurant Terraza 1810 (Independencia 601), vue cathédrale et zócalo, cuisine créative, €20–35/plat'],es:['👥 <b>Guía arqueólogo privado INAH</b> — 2h con contexto zapoteca profundo: astronomía, política, relación con Teotihuacán. €40–60. Encontrar los guías en la entrada','🍽️ <b>Cena en las azoteas de Oaxaca</b> tras la visita — restaurante Terraza 1810 (Independencia 601), vista catedral y zócalo, cocina creativa, €20–35/plato']},
+  bud:{h:{fr:'Excursion depuis Oaxaca',es:'Excursión desde Oaxaca'},r:{fr:'€6–10 sur place',es:'€6–10 en el lugar'},a:{fr:'€4 vélo + €15 entrée',es:'€4 bici + €15 entrada'},tot:{fr:'~€40–60 excursion',es:'~€40–60 excursión'}},
+  sea:{s:4,fr:'⭐⭐⭐⭐ Juin : chaleur modérée (1500m d’altitude), bien meilleur que Chichén Itzá.',es:'⭐⭐⭐⭐ Junio: calor moderado (1500m altitud), mucho mejor que Chichén Itzá.',c:'sg'},
+  tip:{fr:['Taxi collectif depuis Oaxaca: €3 depuis le Mercado de Abastos (demander Montealban)','Apporter crème solaire — pas d’ombre sur la grande esplanade','Parking gratuit pour les voitures de location'],
+       es:['Taxi colectivo desde Oaxaca: €3 desde el Mercado de Abastos (pedir Montealban)','Llevar protector solar — sin sombra en la gran esplanada','Parking gratuito para los coches de alquiler']},
+  ph:['Monte_Albán','Zapotec_civilization'],col:'#c4623a'},
+
+ {id:'teotitlan',nm:'Teotitlán del Valle',c:[17.0394,-96.5153],rts:['oaxaca'],em:'🧶',
+  fday:null,drec:{fr:'Excursion demi-journée',es:'Excursión media jornada'},
+  tag:{fr:'Tissage zapotèque · Teintures naturelles · Village vivant',es:'Tejido zapoteca · Tintes naturales · Pueblo vivo'},
+  dsc:{fr:"Village zapotèque où chaque famille tisse des tapetes à la main depuis des siècles. Les couleurs viennent uniquement de teintures naturelles: cochenille (rouge carmin), indigotier (bleu), pericón (jaune). On entre dans les ateliers familiaux librement.",
+       es:"Pueblo zapoteca donde cada familia teje tapetes a mano desde siglos. Los colores vienen únicamente de tintes naturales: cochinilla (rojo carmín), añil (azul), pericón (amarillo). Se entra libremente en los talleres familiares."},
+  act:{fr:[
+    '<b>Atelier de la famille García</b> (Calle Juárez 39) — démonstration complète: tonte de la laine, filage, teinture à la cochenille, tissage sur métier à pédale. Pas de pression à l’achat. Gratuit',
+    '<b>Teinture à la cochenille</b> — l’insecte vit sur les cactus nopal. Frotter un grain sur la paume et voir le rouge carmin apparaître — la couleur la plus chère du monde colonial',
+    '<b>Marché dominical</b> (si on est là le dimanche) — les communautés des villages alentour viennent vendre: mezcal, chapulines, herbes, poteries zapotèques'
+  ],
+  es:[
+    '<b>Taller de la familia García</b> (Calle Juárez 39) — demostración completa: esquila de lana, hilado, teñido con cochinilla, tejido en telar de pedal. Sin presión de compra. Gratis',
+    '<b>Tinte con cochinilla</b> — el insecto vive en los cactus nopal. Frotar un grano en la palma y ver aparecer el rojo carmín — el color más caro del mundo colonial',
+    '<b>Mercado dominical</b> (si se está el domingo) — las comunidades de los pueblos alrededor vienen a vender: mezcal, chapulines, hierbas, alfarería zapoteca'
+  ]},
+  rel:{fr:[
+    'Flâner dans les ruelles en terre battue entre les maisons à adobe',
+    'L’église Santo Domingo (face au marché) — intérieur orné de motifs zapotèques peints en couleurs vives',
+    'S’asseoir au marché et observer: les femmes vendent en zapotèque, le tissu de leurs robes vient de leurs propres métiers'
+  ],
+  es:[
+    'Pasear por los callejones de tierra entre las casas de adobe',
+    'La iglesia Santo Domingo (frente al mercado) — interior decorado con motivos zapotecas pintados en colores vivos',
+    'Sentarse en el mercado y observar: las mujeres venden en zapoteco, el tejido de sus faldas viene de sus propios telares'
+  ]},
+  food:{fr:[
+    '<b>Tlamanalli</b> (Av. Juárez 39) — restaurante réputé géré par les sœurs Mendoza, mole negro au mezcal, €12–18. Réserver',
+    '<b>Marché local</b> — memelas zapotèques, quesillo frais tiré à la main devant vous, atole de maïs, €2–4'
+  ],
+  es:[
+    '<b>Tlamanalli</b> (Av. Juárez 39) — restaurante de las hermanas Mendoza, mole negro con mezcal, €12–18. Reservar',
+    '<b>Mercado local</b> — memelas zapotecas, quesillo fresco jalado a mano frente a ti, atole de maíz, €2–4'
+  ]},
+  bud:{h:{fr:'Excursion depuis Oaxaca (30 min)',es:'Excursión desde Oaxaca (30 min)'},r:{fr:'€4–18 selon option',es:'€4–18 según opción'},a:{fr:'Ateliers gratuits',es:'Talleres gratuitos'},tot:{fr:'~€20–50 excursion',es:'~€20–50 excursión'}},
+  sea:{s:5,fr:'⭐⭐⭐⭐⭐ Toute l’année. Village actif tous les jours, marché le dimanche.',es:'⭐⭐⭐⭐⭐ Todo el año. Pueblo activo todos los días, mercado el domingo.',c:'sg'},
+  tip:{fr:['Bus "Tlacolula" desde Terminal 2 Oaxaca — bajar en Teotitlán, €1.50','Les prix des tapetes sont fixes chez les artisans de qualité — ne pas marchander','Combiner avec Mitla et Hierve el Agua le même jour (Route 190 Est)'],
+       es:['Bus "Tlacolula" desde Terminal 2 Oaxaca — bajar en Teotitlán, €1.50','Los precios de los tapetes son fijos en los artesanos de calidad — no regatear','Combinar con Mitla e Hierve el Agua el mismo día (Ruta 190 Este)']},
+  ph:['Teotitlán_del_Valle','Zapotec_people'],col:'#c4623a'},
+
+ {id:'sanjose',nm:'San José del Pacífico',c:[16.3775,-96.7031],rts:['oaxaca'],em:'🌲',
+  fday:null,drec:{fr:'1 nuit recommandée (halte)',es:'1 noche recomendada (parada)'},
+  tag:{fr:'Village de montagne · 2500m · Entre Oaxaca et la côte',es:'Pueblo de montaña · 2500m · Entre Oaxaca y la costa'},
+  dsc:{fr:"Village de montagne à 2500m d’altitude, froid et enveloppé de brume. Sur la route Oaxaca–Puerto Escondido, c’est la halte parfaite pour briser le voyage de 7h. Connu pour ses champignons psilocybes qui poussent dans les forêts de pins environnantes (pratique traditionnelle mazatèque).",
+       es:"Pueblo de montaña a 2500m de altitud, frío y envuelto en niebla. En la ruta Oaxaca–Puerto Escondido, es la parada perfecta para romper el viaje de 7h. Conocido por sus hongos psilocibios que crecen en los bosques de pinos (práctica tradicional mazateca)."},
+  act:{fr:[
+    '<b>Randonnée dans la forêt de pins</b> — sentiers autour du village, brume matinale entre les arbres, orchidées sauvages au sol. Départ depuis la place principale',
+    '<b>Mirador La Cumbre</b> (1 km du village) — par temps clair, vue sur l’océan Pacifique d’un côté et les montagnes de la Sierra Sur de l’autre',
+    '<b>Coucher de soleil sur les nuages</b> — le village est souvent au-dessus des nuages. Voir le soleil se coucher sur une mer de coton est une expérience unique'
+  ],
+  es:[
+    '<b>Senderismo en el bosque de pinos</b> — senderos alrededor del pueblo, niebla matinal entre los árboles, orquídeas silvestres en el suelo. Salida desde la plaza principal',
+    '<b>Mirador La Cumbre</b> (1 km del pueblo) — en días claros, vista al Océano Pacífico de un lado y a las montañas de la Sierra Sur del otro',
+    '<b>Atardecer sobre las nubes</b> — el pueblo está a menudo por encima de las nubes. Ver el sol ponerse sobre un mar de algodón es una experiencia única'
+  ]},
+  rel:{fr:[
+    'Cabañas avec cheminée — la nuit il fait 10°C même en juin, un feu crépitant est indispensable',
+    'Café de olla chaud dans les petits restaurants autour de la place — les habitants portent des vestes et des châles toute l’année',
+    'Lire ou écrire dans le silence total de la montagne'
+  ],
+  es:[
+    'Cabañas con chimenea — de noche hace 10°C incluso en junio, un fuego crepitante es imprescindible',
+    'Café de olla caliente en los pequeños restaurantes alrededor de la plaza — los habitantes llevan chamarras y rebozo todo el año',
+    'Leer o escribir en el silencio total de la montaña'
+  ]},
+  food:{fr:[
+    '<b>Restaurant Oasis</b> (Carretera 175) — champignons locaux sautés au ail avec tortillas fraîches, €4–8. Plat unique mais extraordinaire',
+    '<b>Comedores autour de la place</b> — soupe de fideos, frijoles de olla, tamales chauds, €3–5'
+  ],
+  es:[
+    '<b>Restaurant Oasis</b> (Carretera 175) — hongos locales salteados con ajo y tortillas frescas, €4–8. Plato único pero extraordinario',
+    '<b>Comedores alrededor de la plaza</b> — sopa de fideos, frijoles de olla, tamales calientes, €3–5'
+  ]},
+  bud:{h:{fr:'€20–40 cabañas avec cheminée',es:'€20–40 cabañas con chimenea'},r:{fr:'€3–8',es:'€3–8'},a:{fr:'Randonnées gratuites',es:'Senderismo gratuito'},tot:{fr:'~€50–80 / 1 nuit halte',es:'~€50–80 / 1 noche parada'}},
+  sea:{s:4,fr:'⭐⭐⭐⭐ Juin : forêt luxuriante. Pluies possibles. Prévoir vêtements chauds (10°C la nuit).',es:'⭐⭐⭐⭐ Junio: bosque exuberante. Posibles lluvias. Llevar ropa abrigada (10°C de noche).',c:'so'},
+  tip:{fr:['3h depuis Oaxaca, 3h jusqu’à Puerto Escondido — parfait à mi-chemin','La route Oaxaca–Puerto (175) est sinueuse: éviter de conduire de nuit','Pas de DAB — sortir du cash à Oaxaca'],
+       es:['3h desde Oaxaca, 3h hasta Puerto Escondido — perfecto a medio camino','La carretera Oaxaca–Puerto (175) es sinuosa: evitar manejar de noche','Sin cajero — sacar efectivo en Oaxaca']},
+  ph:['Sierra_de_Juárez_(Oaxaca)','Oaxaca'],col:'#c4623a'},
+
+ {id:'mazunte',nm:'Mazunte',c:[15.9742,-96.9736],rts:['oaxaca'],em:'🐢',
+  fday:null,drec:{fr:'2–3 nuits recommandées',es:'2–3 noches recomendadas'},
+  tag:{fr:'Tortues marines · Punta Cometa · Plage hippie · Sans voitures',es:'Tortugas marinas · Punta Cometa · Playa hippie · Sin coches'},
+  dsc:{fr:"Petit village écologique à 1h de Puerto Escondido. L’opposé total de Cancún: pas de voitures sur la plage, des éco-lodges dans la jungle, et Punta Cometa — le point le plus méridional du Mexique — avec le coucher de soleil le plus spectaculaire de la côte.",
+       es:"Pequeño pueblo ecológico a 1h de Puerto Escondido. El opuesto total de Cancún: sin coches en la playa, eco-lodges en la selva, y Punta Cometa — el punto más meridional de México — con el atardecer más espectacular de la costa."},
+  act:{fr:[
+    '<b>Punta Cometa au coucher du soleil</b> — marcher 15 min depuis le village jusqu’au cap rocheux. Le soleil plonge dans l’Océan Pacifique à 180°. Arriver 45 min avant pour trouver une place sur les rochers',
+    '<b>CONANP — Centre de tortues marines</b> — visite guidée du programme de protection. En juin les tortues olivâtres pondent sur la plage (observation encadrée, respectueuse, la nuit)',
+    '<b>Kayak de mer</b> entre Mazunte et Zipolite (30 min) — suivre les dauphins qui accompagnent souvent les kayaks le matin. Location sur la plage €10/h'
+  ],
+  es:[
+    '<b>Punta Cometa al atardecer</b> — caminar 15 min desde el pueblo hasta el cabo rocoso. El sol se hunde en el Océano Pacífico a 180°. Llegar 45 min antes para encontrar lugar en las rocas',
+    '<b>CONANP — Centro de tortugas marinas</b> — visita guiada del programa de protección. En junio las tortugas oliváceas desovan en la playa (observación guiada, respetuosa, de noche)',
+    '<b>Kayak de mar</b> entre Mazunte y Zipolite (30 min) — seguir a los delfines que acompañan los kayaks por la mañana. Alquiler en la playa €10/h'
+  ]},
+  rel:{fr:[
+    'Plage de Mazunte — petite crique protégée, pas de vagues violentes, idéale pour nager',
+    '<b>Zipolite</b> (10 min à pied) — plage naturiste et hippie, l’ambiance la plus détendue du Mexique. Bar Shamar sur la falaise pour le coucher du soleil',
+    'Hamac sous les palmiers avec vue mer — l’expérience la plus simple et la plus agréable'
+  ],
+  es:[
+    'Playa de Mazunte — pequeña cala protegida, sin olas violentas, ideal para nadar',
+    '<b>Zipolite</b> (10 min a pie) — playa nudista y hippie, el ambiente más relajado de México. Bar Shamar en el acantilado para el atardecer',
+    'Hamaca bajo las palmeras con vista al mar — la experiencia más simple y más placentera'
+  ]},
+  food:{fr:[
+    '<b>La Termita</b> (Mazunte plage) — poisson du jour grillé sur charbon, servi avec haricots noirs et tortillas chaudes, €8–14. Tables dans le sable',
+    '<b>El Rincón del Mazunte</b> — smoothies de fruits tropicaux (guanábana, pitaya, mamey) + tostadas végétariennes, €4–8',
+    '<b>Zipolite: La Noche Latina</b> — ceviche de crevettes et margaritas, vue falaise, €10–15'
+  ],
+  es:[
+    '<b>La Termita</b> (Mazunte playa) — pescado del día a las brasas, servido con frijoles negros y tortillas calientes, €8–14. Mesas en la arena',
+    '<b>El Rincón del Mazunte</b> — smoothies de frutas tropicales (guanábana, pitaya, mamey) + tostadas vegetarianas, €4–8',
+    '<b>Zipolite: La Noche Latina</b> — ceviche de camarones y margaritas, vista al acantilado, €10–15'
+  ]},
+  extras:{fr:['🍽️ <b>La Termita Grill</b> (plage de Mazunte) — le meilleur poisson grillé de la côte oaxacaine. Snapper entier au charbon, avec limon, chile et tortillas faites main, €12–18','🛶 <b>Tour dauphins en kayak de mer</b> — sortie à 7h avec guide local. Les groupes de dauphins communs longent la côte de juin à août. €25–35/pers. 2h'],es:['🍽️ <b>La Termita Grill</b> (playa de Mazunte) — el mejor pescado a la parrilla de la costa oaxaqueña. Huachinango entero al carbón, con limón, chile y tortillas hechas a mano, €12–18','🛶 <b>Tour delfines en kayak de mar</b> — salida a las 7h con guía local. Los grupos de delfines comunes bordean la costa de junio a agosto. €25–35/pers. 2h']},
+  bud:{h:{fr:'€25–65 éco-lodge',es:'€25–65 eco-lodge'},r:{fr:'€8–15',es:'€8–15'},a:{fr:'Gratuit ou €10 kayak',es:'Gratis o €10 kayak'},tot:{fr:'~€100–190 / 2 nuits',es:'~€100–190 / 2 noches'}},
+  sea:{s:4,fr:'⭐⭐⭐⭐ Juin : mer calme, tortues actives, dauphins fréquents. Quelques pluies l’après-midi.',es:'⭐⭐⭐⭐ Junio: mar calmado, tortugas activas, delfines frecuentes. Algunas lluvias por la tarde.',c:'sg'},
+  tip:{fr:['1h depuis Puerto Escondido (route côtière panoramique)','Pas de voitures sur la plage — laisser le véhicule au parking d’entrée','Réserver éco-lodge à l’avance en juin (pleine saison tortugas)'],
+       es:['1h desde Puerto Escondido (carretera costera panorámica)','Sin coches en la playa — dejar el vehículo en el parking de entrada','Reservar eco-lodge con antelación en junio (plena temporada tortugas)']},
+  ph:['Mazunte','Punta_Cometa'],col:'#c4623a'},
+ {id:'hierve',nm:'Hierve el Agua',c:[16.87,-96.28],rts:['oaxaca'],em:'💧',
+  fday:null,drec:{fr:'Excursion journée',es:'Excursión de un día'},
+  tag:{fr:'Cascades pétrifiées · Bassins naturels · Vue vallée zapotèque',es:'Cascadas petrificadas · Pozas naturales · Vista valle zapoteca'},
+  dsc:{fr:'Des cascades d’eau minérale se sont pétrifiées sur des millénaires formant une cascade de calcite blanche surplombant la vallée. Deux bassins naturels permettent de se baigner avec une vue spectaculaire sur les montagnes.',
+       es:'Cascadas de agua mineral se han petrificado durante milenios formando una cascada de calcita blanca sobre el valle. Dos pozas naturales permiten bañarse con una vista espectacular sobre las montañas.'},
+  act:{fr:['<strong>Poza Grande</strong> — le bassin principal, au bord du vide avec vue sur la vallée, température parfaite','Randonnée au mirador de la cascade inférieure — vue complète sur la falaise de calcite (45 min aller-retour)','Descente vers la vallée depuis la cascade inférieure — sentier raide, vue totale, 1h30 aller-retour'],
+       es:['<strong>Poza Grande</strong> — la poza principal, al borde del vacío con vista al valle, temperatura perfecta','Senderismo al mirador de la cascada inferior — vista completa del acantilado de calcita (45 min ida y vuelta)','Bajada hacia el valle desde la cascada inferior — sendero empinado, vista total, 1.5h ida y vuelta']},
+  rel:{fr:['Bain dans la Poza Chica (plus petite mais plus tranquille, moins de monde)','Vue sur la vallée de Tlacolula depuis le bord des bassins','Déjeuner artisanal avec les familles locales à l’entrée'],
+       es:['Baño en la Poza Chica (más pequeña pero más tranquila, menos gente)','Vista del Valle de Tlacolula desde el borde de las pozas','Almuerzo artesanal con las familias locales en la entrada']},
+  food:{fr:['<strong>Restaurantes familiaux</strong> à l’entrée — tlayuda, tasajo, quesillo, €6–10','<strong>Mezcaleros artisanaux</strong> sur la route (San Marcos Tlapazola) — dégustation gratuite, achat direct €8–15 la bouteille'],
+        es:['<strong>Restaurantes familiares</strong> en la entrada — tlayuda, tasajo, quesillo, €6–10','<strong>Mezcaleros artesanales</strong> en la carretera (San Marcos Tlapazola) — degustación gratis, compra directa €8–15 la botella']},
+  bud:{h:{fr:'Excursion depuis Oaxaca',es:'Excursión desde Oaxaca'},r:'€6–10',a:{fr:'Entrée €3/pers.',es:'Entrada €3/pers.'},tot:{fr:'~€35–55 excursion avec transport',es:'~€35–55 excursión con transporte'}},
+  sea:{s:3,fr:'Juin-Août : pluies peuvent rendre la route glissante. Vérifier conditions.',es:'Junio-Agosto: lluvias pueden hacer la carretera resbaladiza. Verificar condiciones.',c:'sw'},
+  tip:{fr:['Taxi colectif depuis marché de Abastos Oaxaca — €15/pers.','Aller en semaine : week-ends saturés de visiteurs d’Oaxaca','Baignade interdite dans la cascade principale — uniquement les bassins'],
+       es:['Taxi colectivo desde mercado de Abastos Oaxaca — €15/pers.','Ir entre semana: fines de semana saturados de visitantes de Oaxaca','Prohibido bañarse en la cascada principal — solo en las pozas']},
+  ph:['Hierve_el_Agua','Oaxaca_Coast'],col:'#c4623a'},
+
+ {id:'puerto',nm:'Puerto Escondido',c:[15.87,-97.07],rts:['oaxaca','mixta'],em:'🏄',
+  fday:null,drec:{fr:'4–5 nuits recommandées',es:'4–5 noches recomendadas'},
+  tag:{fr:'Surf mondial · Plages vierges · Bioluminescence · Tostadas mythiques',es:'Surf mundial · Playas vírgenes · Bioluminiscencia · Tostadas míticas'},
+  dsc:{fr:'La plage mexicaine la plus authentique. Zicatela est une vague tubulaire mondialement connue des surfeurs professionnels. Playa Carrizalillo est la plage protégée idéale pour nager. La lagune de Manialtepec brille la nuit en bioluminescence.',
+       es:'La playa mexicana más auténtica. Zicatela es una ola tubular mundialmente conocida entre surfistas profesionales. Playa Carrizalillo es la playa protegida ideal para nadar. La laguna de Manialtepec brilla de noche con bioluminiscencia.'},
+  act:{fr:['<strong>Cours de surf à La Punta</strong> avec Central Surf School — vague plus douce que Zicatela, idéale débutants, €55–65/jour cours + planche','<strong>Kayak bioluminescent</strong> la nuit à Laguna Manialtepec avec Tour Experiencial Puerto — plancton qui brille au toucher, €35/pers., réserver 48h avant','<strong>Snorkeling à Carrizalillo</strong> — crique protégée aux eaux cristallines, louer palmes et masque sur place €5','<strong>Observation tortues</strong> au CETOPP de juin à octobre — ponte nocturne sur les plages, tour guidé €15'],
+       es:['<strong>Clases surf en La Punta</strong> con Central Surf School — ola más suave que Zicatela, ideal principiantes, €55–65/día clases + tabla','<strong>Kayak bioluminiscente</strong> la noche en Laguna Manialtepec con Tour Experiencial Puerto — plancton que brilla al tacto, €35/pers., reservar 48h antes','<strong>Snorkel en Carrizalillo</strong> — cala protegida de aguas cristalinas, alquilar aletas y máscara en el lugar €5','<strong>Observación tortugas</strong> en el CETOPP de junio a octubre — desove nocturno en las playas, tour guiado €15']},
+  rel:{fr:['<strong>Playa Carrizalillo</strong> — eau parfaitement calme en crique protégée, idéale pour nager sans risque','<strong>El Cafecito</strong> (Zicatela, face à la mer) — café légendaire depuis les années 70, petit-déjeuner depuis 8h, vue sur les surfeurs','Hamac dans un hostel avec vue directe Pacifique — regarder les surfeurs professionnels depuis la terrasse','Coucher de soleil depuis Playa Bacocho — falaise nord, vue dégagée sur l’horizon'],
+       es:['<strong>Playa Carrizalillo</strong> — agua perfectamente calma en cala protegida, ideal para nadar sin riesgo','<strong>El Cafecito</strong> (Zicatela, frente al mar) — café legendario desde los años 70, desayuno desde las 8h, vista a los surfistas','Hamaca en un hostel con vista directa al Pacífico — ver a los surfistas profesionales desde la terraza','Atardecer desde Playa Bacocho — acantilado norte, vista despejada al horizonte']},
+  food:{fr:['<strong>Tostadas La Parroquia</strong> (mercado de pescadores, La Punta) — les meilleures tostadas de thon du Mexique, €3–4, uniquement le matin jusqu’à épuisement','<strong>El Cafecito</strong> (Zicatela) — petit-déjeuner légendaire, eggs benedict, granola, smoothies, €5–10, vue sur les vagues','<strong>Las Tunas</strong> (Playa Principal) — poisson et crevettes grillés sur la plage, €12–20, tables dans le sable','<strong>Chicatana</strong> (Carrizalillo) — cuisine oaxaqueña-côtière créative par un chef local, €15–28, réserver'],
+        es:['<strong>Tostadas La Parroquia</strong> (mercado pescadores, La Punta) — las mejores tostadas de atún de México, €3–4, solo en la mañana hasta agotar existencias','<strong>El Cafecito</strong> (Zicatela) — desayuno legendario, eggs benedict, granola, smoothies, €5–10, vista a las olas','<strong>Las Tunas</strong> (Playa Principal) — pescado y camarones a la parrilla en la playa, €12–20, mesas en la arena','<strong>Chicatana</strong> (Carrizalillo) — cocina oaxaqueña-costera creativa por chef local, €15–28, reservar']},
+  extras:{fr:['🍽️ <b>Chicatana</b> (Carrizalillo) — fusion gastronomique côte Pacifique-Oaxaca par chef local. Grillades de poisson sur charbon de bois avec moles maison, €20–35/plat. Réserver','🐎 <b>Balade à cheval coucher de soleil</b> — 1h30 sur Playa Bacocho, les chevaux entrent dans l’eau. Via Cabalgata Puerto (Instagram), €40–55/pers.','🌊 <b>Surf trip spots secrets</b> — guide local pour accéder aux spots au nord de Zicatela, moins fréquentés. Idéal niveau intermédiaire. €30/pers. + location board €10'],es:['🍽️ <b>Chicatana</b> (Carrizalillo) — fusión gastronómica costa Pacífico-Oaxaca por chef local. Parrilladas de pescado con moles caseros, €20–35/plato. Reservar','🐎 <b>Cabalgata al atardecer</b> — 1.5h en Playa Bacocho, los caballos entran al agua. Via Cabalgata Puerto (Instagram), €40–55/pers.','🌊 <b>Surf trip spots secretos</b> — guía local para acceder a spots al norte de Zicatela, menos frecuentados. Ideal nivel intermedio. €30/pers. + alquiler tabla €10']},
+  bud:{h:'€40–85',r:'€18–30',a:{fr:'€35 bioluminescence + €60/jour surf',es:'€35 bioluminiscencia + €60/día surf'},tot:{fr:'~€320–520 / 4 nuits · pers.',es:'~€320–520 / 4 noches · pers.'}},
+  sea:{s:4,fr:'⭐⭐⭐⭐ Juin-Août : vagues parfaites pour le surf. Pluies courtes l’après-midi.',es:'⭐⭐⭐⭐ Junio-Agosto: olas perfectas para el surf. Lluvias cortas por las tardes.',c:'sg'},
+  tip:{fr:['Zicatela : DANGEREUX pour les non-surfeurs — courant violent, noyades fréquentes','Carrizalillo : la plage pour nager et plonger, jamais Zicatela','Bioluminescence : reservar con 2 jours minimum d’avance','Vol Oaxaca → Puerto Escondido : €55–80, 45 min (vs 7h de bus)'],
+       es:['Zicatela: PELIGROSO para los no surfistas — corriente violenta, ahogamientos frecuentes','Carrizalillo: la playa para nadar y bucear, nunca Zicatela','Bioluminiscencia: reservar con mínimo 2 días de antelación','Vuelo Oaxaca → Puerto Escondido: €55–80, 45 min (vs 7h de bus)']},
+  ph:['Puerto_Escondido,_Oaxaca','Zicatela_Beach'],col:'#c4623a'}
+];
+
+// ============ ROUTES ============
+const RC={yucatan:'#2a5c8a',oaxaca:'#c4623a',mixta:'#6b3fa0',fanny:'#e91e8c',optimized:'#d97706'};
+const RS={
+  yucatan:[
+    {c:[[21.16,-86.85],[18.68,-88.40]]},
+    {c:[[18.68,-88.40],[20.05,-87.52]]},
+    {c:[[20.05,-87.52],[20.4933,-87.7246]]},
+    {c:[[20.4933,-87.7246],[20.69,-88.20]]},
+    {c:[[20.69,-88.20],[20.6843,-88.5681]]},
+    {c:[[20.6843,-88.5681],[21.6014,-88.1667]]},
+    {c:[[21.6014,-88.1667],[20.97,-89.59]]},
+    {c:[[20.97,-89.59],[21.53,-87.29]]},
+    {c:[[21.53,-87.29],[21.16,-86.85]]}
+  ],
+  oaxaca:[
+    {c:[[21.16,-86.85],[17.07,-96.72]],d:true},
+    {c:[[17.07,-96.72],[17.0436,-96.7675]]},
+    {c:[[17.0436,-96.7675],[17.07,-96.72]]},
+    {c:[[17.07,-96.72],[17.0394,-96.5153]]},
+    {c:[[17.0394,-96.5153],[16.87,-96.28]]},
+    {c:[[16.87,-96.28],[17.07,-96.72]]},
+    {c:[[17.07,-96.72],[16.3775,-96.7031]]},
+    {c:[[16.3775,-96.7031],[15.87,-97.07]]},
+    {c:[[15.87,-97.07],[15.9742,-96.9736]]}
+  ],
+  mixta:[
+    {c:[[21.16,-86.85],[21.53,-87.29]]},
+    {c:[[21.53,-87.29],[20.97,-89.59]]},
+    {c:[[20.97,-89.59],[17.07,-96.72]],d:true},
+    {c:[[17.07,-96.72],[15.87,-97.07]]}
+  ],
+  fanny:[
+    {c:[[21.16,-86.85],[20.69,-88.20]]},
+    {c:[[20.69,-88.20],[20.6843,-88.5681]]},
+    {c:[[20.6843,-88.5681],[21.6014,-88.1667]]},
+    {c:[[21.6014,-88.1667],[21.6108,-88.0556]]},
+    {c:[[21.6108,-88.0556],[18.68,-88.40]]},
+    {c:[[18.68,-88.40],[20.05,-87.52]]},
+    {c:[[20.05,-87.52],[20.4933,-87.7246]]},
+    {c:[[20.4933,-87.7246],[20.6000,-87.6167]]},
+    {c:[[20.6000,-87.6167],[21.53,-87.29]]},
+    {c:[[21.53,-87.29],[21.16,-86.85]]}
+  ],
+  optimized:[
+    {c:[[21.16,-86.85],[18.68,-88.40]]},
+    {c:[[18.68,-88.40],[20.4933,-87.7246]]},
+    {c:[[20.4933,-87.7246],[20.6000,-87.6167]]},
+    {c:[[20.6000,-87.6167],[20.69,-88.20]]},
+    {c:[[20.69,-88.20],[20.6843,-88.5681]]},
+    {c:[[20.6843,-88.5681],[21.6014,-88.1667]]},
+    {c:[[21.6014,-88.1667],[21.6108,-88.0556]]},
+    {c:[[21.6108,-88.0556],[21.53,-87.29]]},
+    {c:[[21.53,-87.29],[21.16,-86.85]]}
+  ]
+};
+
+// Waypoints: which POIs in which order for each route, with icon offset per route
+const RW={
+  yucatan:{col:'#2a5c8a',off:[14,-10],pois:['cancun','bacalar','siankaan','coba','valladolid','chichenitza','riolagartos','merida','holbox']},
+  oaxaca: {col:'#c4623a',off:[-14,-10],pois:['cancun','oaxaca','montalban','teotitlan','hierve','sanjose','puerto','mazunte']},
+  mixta:  {col:'#6b3fa0',off:[14,6],  pois:['cancun','holbox','merida','oaxaca','puerto','mazunte']},
+  fanny:  {col:'#e91e8c',off:[-14,6], pois:['cancun','valladolid','chichenitza','riolagartos','lascoloradas','bacalar','siankaan','coba','puntalaguna','holbox']},
+  optimized:{col:'#d97706',off:[0,-18],  pois:['cancun','bacalar','coba','puntalaguna','valladolid','chichenitza','riolagartos','lascoloradas','holbox']}
+};
+
+// MAP
+const map=L.map('map',{zoomControl:false}).setView([19,-93],5.8);
+L.control.zoom({position:'bottomleft'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'&copy; CARTO',maxZoom:19}).addTo(map);
+
+const RL={};
+const AR=new Set(['yucatan','oaxaca','mixta','fanny','optimized']);
+Object.entries(RS).forEach(([rid,segs])=>{
+  RL[rid]=[];
+  segs.forEach(s=>{
+    const l=L.polyline(s.c,{color:RC[rid],weight:s.d?2.5:3.5,opacity:s.d?0.6:0.85,dashArray:s.d?'7,7':null,lineCap:'round'}).addTo(map);
+    RL[rid].push(l);
+  });
+});
+
+const MO=[];
+const WL={};
+
+// Build waypoint lookup FIRST before markers
+const WP_NUMS={};
+Object.entries(RW).forEach(([rid,conf])=>{
+  WL[rid]=[];
+  conf.pois.forEach((pid,idx)=>{
+    if(!WP_NUMS[pid]) WP_NUMS[pid]={};
+    WP_NUMS[pid][rid]=idx+1;
+  });
+});
+
+// Create markers
+const offMap={yucatan:[14,-14],oaxaca:[-14,-14],mixta:[14,14],fanny:[-14,14]};
+P.forEach(poi=>{
+  const sz=38;
+  const nums=WP_NUMS[poi.id]||{};
+  const badges=Object.entries(nums).map(([rid,n])=>{
+    const [ox,oy]=offMap[rid]||[14,-14];
+    return `<div style="position:absolute;width:16px;height:16px;border-radius:50%;background:${RC[rid]};line-height:16px;text-align:center;font-size:9px;font-weight:700;color:#fff;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.4);left:${sz/2+ox-8}px;top:${sz/2+oy-8}px;pointer-events:none;">${n}</div>`;
+  }).join('');
+  const ic=L.divIcon({
+    className:'',
+    html:`<div style="position:relative;width:${sz}px;height:${sz}px;"><div style="position:absolute;inset:0;border-radius:50%;border:2.5px solid ${poi.col};background:#fff;line-height:${sz}px;text-align:center;font-size:17px;box-shadow:0 2px 10px rgba(0,0,0,0.35);">${poi.em}</div>${badges}</div>`,
+    iconSize:[sz,sz],
+    iconAnchor:[sz/2,sz/2]
+  });
+  const mk=L.marker(poi.c,{icon:ic,zIndexOffset:200}).addTo(map);
+  mk.on('click',()=>openP(poi.id));
+  MO.push({mk,poi});
+});
+
+// Use P for POIS in openPanel
+let curId=null;
+function openP(id){
+  const poi=P.find(p=>p.id===id);
+  if(!poi)return;
+  curId=id;
+  const L2=LNG;
+  document.getElementById('p-em').textContent=poi.em;
+  document.getElementById('p-nm').textContent=poi.nm;
+  document.getElementById('p-tg').textContent=poi.tag[L2];
+  const pd=document.getElementById('p-dy');
+  pd.textContent='📅 '+poi.drec[L2];
+  pd.style.background=poi.col;
+  document.getElementById('ph').style.borderTop=`4px solid ${poi.col}`;
+
+  const st='⭐'.repeat(poi.sea.s)+'☆'.repeat(5-poi.sea.s);
+  const fd=poi.fday?`<div class="fd">💕 ${poi.fday[L2]}</div>`:'';
+  const dr=`<span class="dr">${t('dr')}: ${poi.drec[L2]}</span>`;
+  const bh=typeof poi.bud.h==='object'?poi.bud.h[L2]:poi.bud.h;
+  const ba=typeof poi.bud.a==='object'?poi.bud.a[L2]:poi.bud.a;
+  const bt2=typeof poi.bud.tot==='object'?poi.bud.tot[L2]:poi.bud.tot;
+  const br=typeof poi.bud.r==='object'?poi.bud.r[L2]:poi.bud.r;
+
+  const carTag=poi.rts.some(r=>['yucatan','fanny'].includes(r))?
+    `<span class="dr" style="margin-left:4px">🚗 ${LNG==='fr'?'En voiture':'En coche'}</span>`:'';
+
+  const pidx=P.indexOf(poi);
+  const photos=poi.ph?`<div class="pgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px;">${poi.ph.map((wiki,i)=>`
+    <div id="wp-${pidx}-${i}" style="position:relative;height:110px;border-radius:6px;overflow:hidden;background:linear-gradient(135deg,${poi.col}18,${poi.col}38);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;">
+      <span style="font-size:26px;opacity:.6;">${poi.em}</span>
+      <span style="font-size:8px;color:${poi.col};font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:0 4px;text-align:center;">${poi.nm}</span>
+    </div>`).join('')}</div>`:'';
+
+  document.getElementById('p-bd').innerHTML=`
+    ${fd}
+    ${photos}
+    ${dr}${carTag}
+    <p class="pdsc">${poi.dsc[L2]}</p>
+    <div class="sh">${t('sa')}</div>
+    <ul class="al">${poi.act[L2].map(a=>`<li>${a}</li>`).join('')}</ul>
+    <div class="sh">${t('sr')}</div>
+    <ul class="al">${poi.rel[L2].map(a=>`<li>${a}</li>`).join('')}</ul>
+    <div class="sh">${t('sf')}</div>
+    <ul class="fl">${poi.food[L2].map(a=>`<li>${a}</li>`).join('')}</ul>
+    <div class="sh">${t('sb')}</div>
+    <div class="bg">
+      <div class="bc"><div class="bl">${t('bh')}</div><div class="bv">${bh}</div></div>
+      <div class="bc"><div class="bl">${t('br')}</div><div class="bv">${br}</div></div>
+      <div class="bc"><div class="bl">${t('ba')}</div><div class="bv">${ba}</div></div>
+      <div class="btot"><div class="bl">${t('bt')}</div><div class="bv">${bt2}</div></div>
+    </div>
+    <div class="sh">${t('ss')}</div>
+    <div class="sb ${poi.sea.c}">${st} ${poi.sea[L2]}</div>
+    <div class="sh">${t('st')}</div>
+    <ul class="tl">${poi.tip[L2].map(t2=>`<li>${t2}</li>`).join('')}</ul>
+    ${poi.extras?`<div class="sh" style="color:#d97706;">✨ ${LNG==='fr'?'Activités premium & extras':'Actividades premium y extras'}</div><div class="extras-box"><ul class="el">${poi.extras[L2].map(e=>`<li>${e}</li>`).join('')}</ul></div>`:''}
+  `;
+  document.getElementById('panel').classList.add('open');
+  loadWikiPhotos(poi, pidx);
+}
+async function loadWikiPhotos(poi, pidx) {
+  if (!poi.ph) return;
+  for (let i = 0; i < poi.ph.length; i++) {
+    const wiki = poi.ph[i];
+    const container = document.getElementById(`wp-${pidx}-${i}`);
+    if (!container) continue;
+    try {
+      const title = wiki.replace(/_/g,' ').replace(/#.*/,'');
+      const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+      const r = await fetch(url);
+      const data = await r.json();
+      const src = data.thumbnail?.source;
+      if (src) {
+        const img = document.createElement('img');
+        img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s;';
+        img.onload = () => img.style.opacity = '1';
+        img.onerror = () => img.remove();
+        img.src = src;
+        container.appendChild(img);
+      }
+    } catch(e) {}
+  }
+}
+
+function closeP(){document.getElementById('panel').classList.remove('open');curId=null;}
+function tgRoute(rid,btn){
+  btn.classList.toggle('active');
+  const on=btn.classList.contains('active');
+  on?AR.add(rid):AR.delete(rid);
+  RL[rid].forEach(l=>on?map.addLayer(l):map.removeLayer(l));
+  if(WL[rid])WL[rid].forEach(w=>on?map.addLayer(w):map.removeLayer(w));
+  MO.forEach(({mk,poi})=>{
+    const vis=poi.rts.some(r=>AR.has(r));
+    vis?map.addLayer(mk):map.removeLayer(mk);
+  });
+}
+</script>
+</body>
+</html>
